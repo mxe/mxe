@@ -4,8 +4,8 @@ PKG             := vmime
 $(PKG)_WEBSITE  := https://www.vmime.org/
 $(PKG)_DESCR    := VMime
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 5f1b3e6
-$(PKG)_CHECKSUM := 9c7bcb78d158637e5431f95747ddebcf9c42de8ca4065066965ed488a868e0ae
+$(PKG)_VERSION  := 00f7246
+$(PKG)_CHECKSUM := efd992964bda60287450ab37a404f5af000ec2a8d278766b1f608f7e8007ab64
 $(PKG)_GH_CONF  := kisli/vmime/branches/master
 $(PKG)_DEPS     := cc gnutls libgsasl libiconv pthreads zlib
 
@@ -21,8 +21,7 @@ define $(PKG)_BUILD
         -DVMIME_HAVE_MLANG_H=False \
         -DVMIME_BUILD_STATIC_LIBRARY=$(CMAKE_STATIC_BOOL) \
         -DVMIME_BUILD_SHARED_LIBRARY=$(CMAKE_SHARED_BOOL) \
-        -DVMIME_BUILD_SAMPLES=OFF \
-        -DVMIME_BUILD_DOCUMENTATION=OFF \
+        -DVMIME_BUILD_{DOCUMENTATION,SAMPLES,TESTS}=OFF \
         -DCMAKE_MODULE_PATH='$(1)/cmake' \
         -DVMIME_CHARSETCONV_LIB=iconv \
         -DVMIME_TLS_SUPPORT_LIB=gnutls \
