@@ -3,157 +3,132 @@ This file is part of MXE. See LICENSE.md for licensing information.
 Contains ad hoc patches for cross building.
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: =?UTF-8?q?Martin=20M=C3=BCllenhaupt?= <mm+mxe.cc@netlair.de>
-Date: Wed, 20 Feb 2019 23:04:57 +1100
-Subject: [PATCH 1/5] fix glew static linking
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Thu, 26 Nov 2026 23:50:00 +0100
+Subject: [PATCH 1/5] Mark VTKCompileTools config version as ARCH_INDEPENDENT
 
+Allows 64-bit host compile tools to satisfy find_package(VTKCompileTools)
+when cross-compiling for 32-bit targets (i686-w64-mingw32).
 
-diff --git a/Rendering/OpenGL2/CMakeLists.txt b/Rendering/OpenGL2/CMakeLists.txt
+diff --git a/CMake/vtkInstallCMakePackageCompileTools.cmake b/CMake/vtkInstallCMakePackageCompileTools.cmake
 index 1111111..2222222 100644
---- a/Rendering/OpenGL2/CMakeLists.txt
-+++ b/Rendering/OpenGL2/CMakeLists.txt
-@@ -345,3 +345,11 @@ if (WIN32 AND ( NOT CMAKE_CROSSCOMPILING OR DEFINED CMAKE_CROSSCOMPILING_EMULATO
-       )
-   target_link_libraries(vtkTestOpenGLVersion opengl32)
- endif()
-+
-+#fix GLEW static linking
-+if(NOT VTK_BUILD_SHARED_LIBS)
-+  set_source_files_properties(${Module_SRCS}
-+    PROPERTIES
-+      COMPILE_DEFINITIONS GLEW_STATIC
-+      )
-+endif()
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: jan <jan@linux-a9ex>
-Date: Mon, 18 May 2020 22:38:26 +0200
-Subject: [PATCH 2/5] ODR fix: use unique names for dummy symbols.
-
-
-diff --git a/ThirdParty/exodusII/vtkexodusII/src/ex_create_par.c b/ThirdParty/exodusII/vtkexodusII/src/ex_create_par.c
-index 1111111..2222222 100644
---- a/ThirdParty/exodusII/vtkexodusII/src/ex_create_par.c
-+++ b/ThirdParty/exodusII/vtkexodusII/src/ex_create_par.c
-@@ -614,5 +614,5 @@ int ex_create_par_int(const char *path, int cmode, int *comp_ws, int *io_ws, MPI
-  * Prevent warning in some versions of ranlib(1) because the object
-  * file has no symbols.
-  */
--const char exodus_unused_symbol_dummy_1;
-+const char exodus_unused_symbol_dummy_ex_create_par;
- #endif
-diff --git a/ThirdParty/exodusII/vtkexodusII/src/ex_open_par.c b/ThirdParty/exodusII/vtkexodusII/src/ex_open_par.c
-index 1111111..2222222 100644
---- a/ThirdParty/exodusII/vtkexodusII/src/ex_open_par.c
-+++ b/ThirdParty/exodusII/vtkexodusII/src/ex_open_par.c
-@@ -474,5 +474,5 @@ int ex_open_par_int(const char *path, int mode, int *comp_ws, int *io_ws, float
-  * Prevent warning in some versions of ranlib(1) because the object
-  * file has no symbols.
-  */
--const char exodus_unused_symbol_dummy_1;
-+const char exodus_unused_symbol_dummy_ex_open_par;
- #endif
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: jan <jan@linux-a9ex>
-Date: Mon, 18 May 2020 22:38:07 +0200
-Subject: [PATCH 3/5] Added missing export to __declspec(dllexport).
-
-
-diff --git a/ThirdParty/libxml2/vtklibxml2/include/libxml/xmlexports.h b/ThirdParty/libxml2/vtklibxml2/include/libxml/xmlexports.h
-index 1111111..2222222 100644
---- a/ThirdParty/libxml2/vtklibxml2/include/libxml/xmlexports.h
-+++ b/ThirdParty/libxml2/vtklibxml2/include/libxml/xmlexports.h
-@@ -111,7 +111,7 @@
-   #undef XMLCDECL
-   #if defined(IN_LIBXML) && !defined(LIBXML_STATIC)
-     #define XMLPUBFUN __declspec(dllexport)
--    #define XMLPUBVAR __declspec(dllexport)
-+    #define XMLPUBVAR __declspec(dllexport) extern
-   #else
-     #define XMLPUBFUN
-     #if !defined(LIBXML_STATIC)
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Mark Brand <mabrand@mabrand.nl>
-Date: Wed, 27 May 2020 18:23:33 +0200
-Subject: [PATCH 4/5] add missing include for QPainterPath
-
-Qt 5.15 compatibility
-
-diff --git a/GUISupport/Qt/QVTKPaintEngine.h b/GUISupport/Qt/QVTKPaintEngine.h
-index 1111111..2222222 100644
---- a/GUISupport/Qt/QVTKPaintEngine.h
-+++ b/GUISupport/Qt/QVTKPaintEngine.h
-@@ -14,6 +14,7 @@
+--- a/CMake/vtkInstallCMakePackageCompileTools.cmake
++++ b/CMake/vtkInstallCMakePackageCompileTools.cmake
+@@ -12,7 +12,8 @@ configure_file(
+ include(CMakePackageConfigHelpers)
+ write_basic_package_version_file("${vtk_cmake_build_dir}/vtkcompiletools-config-version.cmake"
+   VERSION "${VTK_MAJOR_VERSION}.${VTK_MINOR_VERSION}.${VTK_BUILD_VERSION}"
+-  COMPATIBILITY AnyNewerVersion)
++  COMPATIBILITY AnyNewerVersion
++  ARCH_INDEPENDENT)
  
- #include "QVTKWin32Header.h"
- #include <QPaintEngine>
-+#include <QPainterPath>
- #include <vtkSetGet.h>
- class QVTKWidget;
- class QVTKPaintEngineInternal;
-diff --git a/Rendering/Qt/vtkQtLabelRenderStrategy.cxx b/Rendering/Qt/vtkQtLabelRenderStrategy.cxx
-index 1111111..2222222 100644
---- a/Rendering/Qt/vtkQtLabelRenderStrategy.cxx
-+++ b/Rendering/Qt/vtkQtLabelRenderStrategy.cxx
-@@ -41,6 +41,7 @@
- #include <QImage>
- #include <QMap>
- #include <QPainter>
-+#include <QPainterPath>
- #include <QPair>
- #include <QPixmap>
- #include <QTextDocument>
-diff --git a/Rendering/Qt/vtkQtStringToImage.cxx b/Rendering/Qt/vtkQtStringToImage.cxx
-index 1111111..2222222 100644
---- a/Rendering/Qt/vtkQtStringToImage.cxx
-+++ b/Rendering/Qt/vtkQtStringToImage.cxx
-@@ -31,6 +31,7 @@
- #include <QFontMetrics>
- #include <QImage>
- #include <QPainter>
-+#include <QPainterPath>
- #include <QPixmap>
- #include <QTextDocument>
- #include <QTextStream>
+ # For convenience, a package is written to the top of the build tree. At some
+ # point, this should probably be deprecated and warn when it is used.
+-- 
+2.53.0
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Taj Morton <tajmorton@gmail.com>
-Date: Sat, 22 Mar 2025 06:19:34 +0000
-Subject: [PATCH 5/5] Do not re-declare touch input struct if it's defined by
- MinGW.
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Thu, 26 Nov 2026 23:55:00 +0100
+Subject: [PATCH 2/5] vtknetcdf: use stat/wstat matching struct stat* on MinGW
 
+In MinGW-w64, _stat64/_wstat64 expect struct _stat64* rather than struct stat*,
+causing -Wincompatible-pointer-types errors under GCC 15.
 
-diff --git a/Rendering/OpenGL2/vtkWin32RenderWindowInteractor.cxx b/Rendering/OpenGL2/vtkWin32RenderWindowInteractor.cxx
+diff --git a/ThirdParty/netcdf/vtknetcdf/libdispatch/dpathmgr.c b/ThirdParty/netcdf/vtknetcdf/libdispatch/dpathmgr.c
 index 1111111..2222222 100644
---- a/Rendering/OpenGL2/vtkWin32RenderWindowInteractor.cxx
-+++ b/Rendering/OpenGL2/vtkWin32RenderWindowInteractor.cxx
-@@ -25,6 +25,8 @@
- 
- #include "vtkWin32OpenGLRenderWindow.h"
- 
-+#include <winuser.h>  // for touch support (if enabled)
-+
- // Mouse wheel support
- // In an ideal world we would just have to include <zmouse.h>, but it is not
- // always available with all compilers/headers
-@@ -58,6 +60,9 @@ VTKRENDERINGOPENGL2_EXPORT LRESULT CALLBACK vtkHandleMessage2(HWND,UINT,WPARAM,L
- #define MOUSEEVENTF_FROMTOUCH 0xFF515700
- #define WM_TOUCH              0x0240
- #define TOUCH_COORD_TO_PIXEL(l)  ((l) / 100)
-+
-+#if WINVER < 0x0601
-+// TOUCHINPUT and HTOUCHINPUT are aready defined in winuser.h under Windows 7 and MinGW64.
- typedef struct _TOUCHINPUT {
-   LONG      x;
-   LONG      y;
-@@ -71,6 +76,8 @@ typedef struct _TOUCHINPUT {
-   DWORD     cyContact;
- } TOUCHINPUT, *PTOUCHINPUT;
- DECLARE_HANDLE(HTOUCHINPUT);
+--- a/ThirdParty/netcdf/vtknetcdf/libdispatch/dpathmgr.c
++++ b/ThirdParty/netcdf/vtknetcdf/libdispatch/dpathmgr.c
+@@ -698,12 +698,20 @@ NCstat(const char* path, struct stat* buf)
+     if((cvtpath = NCpathcvt(path8)) == NULL) {status=ENOMEM; goto done;}
+ #ifdef WINUTF8
+     if(acp == CP_UTF8) {
++#ifdef __MINGW32__
++        if(stat(cvtpath,buf) < 0) {status = errno; goto done;}
++#else
+         if(_stat64(cvtpath,buf) < 0) {status = errno; goto done;}
 +#endif
-+
- //#define HTOUCHINPUT ULONG
- #define TOUCHEVENTF_MOVE  0x0001
- #define TOUCHEVENTF_DOWN  0x0002
+     } else
+ #endif
+     {
+         if((status = utf82wide(cvtpath,&wpath))) {status = ENOENT; goto done;}
++#ifdef __MINGW32__
++        if(wstat(wpath,buf) < 0) {status = errno; goto done;}
++#else
+         if(_wstat64(wpath,buf) < 0) {status = errno; goto done;}
++#endif
+     }
+ 
+ done:
+-- 
+2.53.0
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 02:06:00 +0100
+Subject: [PATCH 3/5] vtklibproj: add missing <cstdint> header for GCC 15
+
+diff --git a/ThirdParty/libproj/vtklibproj/src/filemanager.cpp b/ThirdParty/libproj/vtklibproj/src/filemanager.cpp
+index 1111111..2222222 100644
+--- a/ThirdParty/libproj/vtklibproj/src/filemanager.cpp
++++ b/ThirdParty/libproj/vtklibproj/src/filemanager.cpp
+@@ -34,6 +34,7 @@
+ // We want std::min/max, not the Windows macros
+ 
+ #include <algorithm>
++#include <cstdint>
+ #include <limits>
+ #include <string>
+ 
+-- 
+2.53.0
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 02:20:00 +0100
+Subject: [PATCH 4/5] vtklibproj: use host sqlite3 to build proj.db when cross-compiling
+
+diff --git a/ThirdParty/libproj/vtklibproj/CMakeLists.txt b/ThirdParty/libproj/vtklibproj/CMakeLists.txt
+index 1111111..2222222 100644
+--- a/ThirdParty/libproj/vtklibproj/CMakeLists.txt
++++ b/ThirdParty/libproj/vtklibproj/CMakeLists.txt
+@@ -215,7 +215,12 @@ if(NOT SQLITE3_FOUND)
+   message(SEND_ERROR "sqlite3 dependency not found!")
+ endif()
+ else ()
+-set(EXE_SQLITE3 "$<TARGET_FILE:VTK::sqlitebin>")
++if (CMAKE_CROSSCOMPILING AND NOT DEFINED CMAKE_CROSSCOMPILING_EMULATOR)
++  find_program(EXE_SQLITE3 sqlite3)
++endif ()
++if (NOT EXE_SQLITE3)
++  set(EXE_SQLITE3 "$<TARGET_FILE:VTK::sqlitebin>")
++endif ()
+ set(SQLITE3_FOUND 1)
+ set(SQLITE3_VERSION 3.36.0) # Might be out-of-sync; update as needed.
+ endif ()
+-- 
+2.53.0
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 05:38:00 +0100
+Subject: [PATCH 5/5] vtkverdict: check vtkverdict_EXPORTS alongside verdict_EXPORTS
+
+VTK builds vtkverdict with -Dvtkverdict_EXPORTS instead of -Dverdict_EXPORTS,
+causing __declspec(dllimport) self-reference failures in shared Windows builds.
+
+diff --git a/ThirdParty/verdict/vtkverdict/verdict.h b/ThirdParty/verdict/vtkverdict/verdict.h
+index 1111111..2222222 100644
+--- a/ThirdParty/verdict/vtkverdict/verdict.h
++++ b/ThirdParty/verdict/vtkverdict/verdict.h
+@@ -46,7 +46,7 @@
+ #endif
+ 
+ #if defined(VERDICT_SHARED_LIB)
+-#ifdef verdict_EXPORTS
++#if defined(verdict_EXPORTS) || defined(vtkverdict_EXPORTS)
+ #define VERDICT_EXPORT VERDICT_ABI_EXPORT VERDICT_HOST_DEVICE
+ #else
+ #define VERDICT_EXPORT VERDICT_ABI_IMPORT VERDICT_HOST_DEVICE
+-- 
+2.53.0
