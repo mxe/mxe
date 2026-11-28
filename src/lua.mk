@@ -4,11 +4,11 @@ PKG             := lua
 $(PKG)_WEBSITE  := https://www.lua.org/
 $(PKG)_DESCR    := Lua
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 5.4.6
+$(PKG)_VERSION  := 5.5.1
 # Shared version and luarocks subdir
 $(PKG)_SHORTVER := $(call SHORT_PKG_VERSION,$(PKG))
 $(PKG)_DLLVER   := $(subst .,,$($(PKG)_SHORTVER))
-$(PKG)_CHECKSUM := 7d5ea1b9cb6aa0b59ca3dde1c6adcb57ef83a1ba8e5432c0ecd06bf439b3ad88
+$(PKG)_CHECKSUM := 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
 $(PKG)_SUBDIR   := lua-$($(PKG)_VERSION)
 $(PKG)_FILE     := lua-$($(PKG)_VERSION).tar.gz
 $(PKG)_URL      := https://www.lua.org/ftp/$($(PKG)_FILE)
