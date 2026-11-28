@@ -46,10 +46,12 @@ define $(PKG)_BUILD
     $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)' VERBOSE=1
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install VERBOSE=1
 
+    $(if $(BUILD_STATIC),\
+        $(SED) -i 's|-lwebp |-lwebp -lsharpyuv |g' '$(BUILD_DIR)/unix-install/opencv4.pc')
     $(INSTALL) -m755 '$(BUILD_DIR)/unix-install/opencv4.pc' '$(PREFIX)/$(TARGET)/lib/pkgconfig'
 
     '$(TARGET)-g++' \
         -W -Wall -Werror -ansi -std=c++11 \
         '$(SOURCE_DIR)/samples/cpp/fback.cpp' -o '$(PREFIX)/$(TARGET)/bin/test-opencv.exe' \
-        `'$(TARGET)-pkg-config' opencv4 --cflags --libs` -lwebp
+        `'$(TARGET)-pkg-config' opencv4 --cflags --libs` `'$(TARGET)-pkg-config' libwebp --libs`
 endef
