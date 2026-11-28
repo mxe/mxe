@@ -1,0 +1,26 @@
+This file is part of MXE. See LICENSE.md for licensing information.
+
+Contains ad hoc patches for cross building.
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Sun, 15 Nov 2026 19:47:00 +0100
+Subject: [PATCH] osl: do not include sys/wait.h on Windows unless FORK is defined
+
+sys/wait.h is not available on Windows/MinGW.
+
+diff --git a/osl/tests/osl_test.c b/osl/tests/osl_test.c
+index 1111111..2222222 100644
+--- a/osl/tests/osl_test.c
++++ b/osl/tests/osl_test.c
+@@ -65,7 +65,9 @@
+ #include <dirent.h>
+ #include <string.h>
+ #include <unistd.h>
++#ifdef FORK
+ #include <sys/wait.h>
++#endif
+ #include <osl/osl.h>
+ 
+ //#define FORK                 // Comment that if you want only one process
+
