@@ -4,8 +4,8 @@ PKG             := armadillo
 $(PKG)_WEBSITE  := https://arma.sourceforge.io/
 $(PKG)_DESCR    := Armadillo C++ linear algebra library
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 12.8.4
-$(PKG)_CHECKSUM := 558fe526b990a1663678eff3af6ec93f79ee128c81a4c8aef27ad328fae61138
+$(PKG)_VERSION  := 15.8.0
+$(PKG)_CHECKSUM := 84cba6695fa523a7bf9d46bd20d000c4d4f108fbdc15ba45c294d507f5def880
 $(PKG)_SUBDIR   := $(PKG)-$($(PKG)_VERSION)
 $(PKG)_FILE     := $(PKG)-$($(PKG)_VERSION).tar.xz
 $(PKG)_URL      := https://$(SOURCEFORGE_MIRROR)/project/arma/$($(PKG)_FILE)
@@ -20,6 +20,7 @@ endef
 define $(PKG)_BUILD
     # build and install the library
     cd '$(BUILD_DIR)' && $(TARGET)-cmake '$(SOURCE_DIR)' \
+        -DSTATIC_LIB=$(CMAKE_STATIC_BOOL) \
         -DARMA_HDF5_INCLUDE_DIR=$(PREFIX)/$(TARGET)/include \
         -DDETECT_HDF5=OFF \
         -DARMA_USE_WRAPPER=ON \
