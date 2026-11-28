@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <hdf5.h>
-#if H5_VERS_MINOR > 6
+#if H5_VERS_MAJOR > 1 || H5_VERS_MINOR > 6
   #include <hdf5_hl.h>
 #else
   #include <H5TA.h>
