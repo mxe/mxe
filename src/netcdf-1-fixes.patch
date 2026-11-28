@@ -5,7 +5,7 @@ Contains ad hoc patches for cross building.
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: brodieG <brodieG@users.noreply.github.com>
 Date: Wed, 29 Jun 2022 00:29:15 +0000
-Subject: [PATCH 1/3] add explicit requires to pkgconfig
+Subject: [PATCH 1/4] add explicit requires to pkgconfig
 
 In conjunction with hot-patching hdf4 to generate pc
 files, this allows the dependencies to be resolved
@@ -27,7 +27,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: brodieG <brodieG@users.noreply.github.com>
 Date: Wed, 29 Jun 2022 00:34:48 +0000
-Subject: [PATCH 2/3] only allow lcurl as libprivate
+Subject: [PATCH 2/4] only allow lcurl as libprivate
 
 
 diff --git a/netcdf.pc.in b/netcdf.pc.in
@@ -45,7 +45,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: brodieG <brodieG@users.noreply.github.com>
 Date: Tue, 13 Sep 2022 00:28:49 +0000
-Subject: [PATCH 3/3] experiment with Requires.private
+Subject: [PATCH 3/4] experiment with Requires.private
 
 
 diff --git a/netcdf.pc.in b/netcdf.pc.in
@@ -57,7 +57,40 @@ index 1111111..2222222 100644
  URL: http://www.unidata.ucar.edu/netcdf
  Version: @PACKAGE_VERSION@
 -Requires: df mfhdf hdf5 hdf5_hl
-+Requires.private: df mfhdf hdf5 hdf5_hl
++Requires.private: df mfhdf hdf5 hdf5_hl libxml-2.0
  Libs: -L${libdir} @NC_LIBS@
  Libs.private: -lcurl
  Cflags: -I${includedir}
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 17:19:00 +0100
+Subject: [PATCH 4/4] fix HDF5 HL and CURL dependencies in netCDFConfig.cmake.in
+
+
+diff --git a/netCDFConfig.cmake.in b/netCDFConfig.cmake.in
+index 1111111..2222222 100644
+--- a/netCDFConfig.cmake.in
++++ b/netCDFConfig.cmake.in
+@@ -43,7 +43,20 @@
+ if (netCDF_HAS_HDF4 OR netCDF_HAS_HDF5)
+   include(CMakeFindDependencyMacro)
+-  find_dependency(HDF5)
++  find_dependency(HDF5 COMPONENTS C HL)
++  if (NOT TARGET hdf5::hdf5_hl)
++    if (TARGET hdf5_hl-static)
++      add_library(hdf5::hdf5_hl INTERFACE IMPORTED)
++      set_target_properties(hdf5::hdf5_hl PROPERTIES INTERFACE_LINK_LIBRARIES hdf5_hl-static)
++    elseif (TARGET hdf5_hl-shared)
++      add_library(hdf5::hdf5_hl INTERFACE IMPORTED)
++      set_target_properties(hdf5::hdf5_hl PROPERTIES INTERFACE_LINK_LIBRARIES hdf5_hl-shared)
++    endif ()
++  endif ()
+ endif ()
++if (netCDF_HAS_DAP)
++  include(CMakeFindDependencyMacro)
++  find_dependency(CURL)
++endif ()
+ 
+ if (@HAS_PARALLEL@)
+   include(CMakeFindDependencyMacro)
