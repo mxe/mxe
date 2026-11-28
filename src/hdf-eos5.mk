@@ -4,28 +4,33 @@ PKG             := hdf-eos5
 $(PKG)_WEBSITE  := https://hdfeos.org/software/library.php
 $(PKG)_DESCR    := HDF-EOS5
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 1.16
-$(PKG)_CHECKSUM := 7054de24b90b6d9533329ef8dc89912c5227c83fb447792103279364e13dd452
-$(PKG)_SUBDIR   := hdfeos5
-$(PKG)_FILE     := HDF-EOS5.$($(PKG)_VERSION).tar.Z
-$(PKG)_URL      := https://observer.gsfc.nasa.gov/ftp/edhs/hdfeos5/latest_release/$($(PKG)_FILE)
+$(PKG)_VERSION  := 2.0
+$(PKG)_CHECKSUM := d7c34770f0fe09fe5d255d73fd61aadd38278f423b925d1a5800e86aff17c82f
+$(PKG)_SUBDIR   := hdf-eos5-$($(PKG)_VERSION)
+$(PKG)_FILE     := hdf-eos5-$($(PKG)_VERSION)-src.tar.gz
+$(PKG)_URL      := https://git.earthdata.nasa.gov/projects/DAS/repos/hdfeos5/raw/$($(PKG)_FILE)?at=refs%2Fheads%2FHDFEOS5_$($(PKG)_VERSION)
 $(PKG)_DEPS     := cc hdf5
 
 define $(PKG)_UPDATE
-    echo 'TODO: write update script for hdf-eos5.' >&2;
-    echo $(hdf-eos5_VERSION)
+    git ls-remote --heads 'https://git.earthdata.nasa.gov/scm/das/hdfeos5.git' | \
+    $(SED) -n 's,.*refs/heads/HDFEOS5_\([0-9.]*\)$$,\1,p' | \
+    $(SORT) -V | \
+    tail -1
 endef
 
-define $(PKG)_BUILD_DISABLED
+define $(PKG)_BUILD
     # gctp is also present in hdf-eos2 and some headers are also
     # duplicated, so install to sub-directories
     cd '$(SOURCE_DIR)' && chmod -R ugo+w .
-    cd '$(SOURCE_DIR)' && autoconf
+    cd '$(SOURCE_DIR)' && autoreconf -fi
     cd '$(BUILD_DIR)' && '$(SOURCE_DIR)/configure' \
         $(MXE_CONFIGURE_OPTS) \
         --includedir='$(PREFIX)/$(TARGET)/include/$(PKG)' \
         --libdir='$(PREFIX)/$(TARGET)/lib/$(PKG)' \
-        --enable-install-include
+        --enable-install-include \
+        --with-szlib=no \
+        CFLAGS="-std=gnu17 -O2" \
+        LIBS="-lws2_32 -lwsock32"
 
     $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install
@@ -35,7 +40,7 @@ define $(PKG)_BUILD_DISABLED
         '$(TEST_FILE)' -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
         -I'$(PREFIX)/$(TARGET)/include/$(PKG)' \
         -L'$(PREFIX)/$(TARGET)/lib/$(PKG)' \
-        -lhe5_hdfeos -lhdf5_hl -lhdf5 -lz
+        -lhe5_hdfeos -lGctp `'$(TARGET)-pkg-config' hdf5_hl --cflags --libs`
 endef
 
 $(PKG)_BUILD_SHARED =
