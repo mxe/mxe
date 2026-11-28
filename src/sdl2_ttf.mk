@@ -4,8 +4,8 @@ PKG             := sdl2_ttf
 $(PKG)_WEBSITE  := https://www.libsdl.org/
 $(PKG)_DESCR    := SDL2_ttf
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 2.0.18
-$(PKG)_CHECKSUM := 6b61544441b72bdfa1ced89034c6396fe80228eff201eb72c5f78e500bb80bd0
+$(PKG)_VERSION  := 2.24.0
+$(PKG)_CHECKSUM := 2c45241a56203a59d66ec6b4eae9457e5675fc609376566a257391fd29d341a2
 $(PKG)_GH_CONF  := libsdl-org/SDL_ttf/releases,release-
 $(PKG)_DEPS     := cc freetype harfbuzz sdl2
 
