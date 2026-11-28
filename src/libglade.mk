@@ -18,15 +18,11 @@ define $(PKG)_UPDATE
 endef
 
 define $(PKG)_BUILD
-    cd '$(1)' && autoreconf -fi -I'$(PREFIX)/$(TARGET)/share/aclocal'
     cd '$(1)' && ./configure \
-        --host='$(TARGET)' \
-        --build="`config.guess`" \
-        --disable-shared \
-        --prefix='$(PREFIX)/$(TARGET)' \
-        PKG_CONFIG='$(PREFIX)/bin/$(TARGET)-pkg-config'
+        $(MXE_CONFIGURE_OPTS) \
+        lt_cv_deplibs_check_method=pass_all \
+        PKG_CONFIG='$(PREFIX)/bin/$(TARGET)-pkg-config' \
+        LIBS='-lgmodule-2.0'
     $(MAKE) -C '$(1)' -j '$(JOBS)'
     $(MAKE) -C '$(1)' -j 1 install
 endef
-
-$(PKG)_BUILD_SHARED =
