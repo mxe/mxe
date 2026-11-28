@@ -3,8 +3,8 @@
 PKG             := gstreamer
 $(PKG)_WEBSITE  := https://gstreamer.freedesktop.org/modules/gstreamer.html
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 1.28.6
-$(PKG)_CHECKSUM := 62b6b9f0ad3147a6dd6420ac64a91180b14e990695bddd353b96041611d052ca
+$(PKG)_VERSION  := 1.28.9
+$(PKG)_CHECKSUM := 6dbf744f583131a34845cc641e803843766a9ba80ce00378a9043fd6d8d5fb38
 $(PKG)_SUBDIR   := $(PKG)-$($(PKG)_VERSION)
 $(PKG)_FILE     := $(PKG)-$($(PKG)_VERSION).tar.xz
 $(PKG)_URL      := https://gstreamer.freedesktop.org/src/$(PKG)/$($(PKG)_FILE)
