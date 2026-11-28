@@ -4,18 +4,10 @@ PKG             := geos
 $(PKG)_WEBSITE  := https://trac.osgeo.org/geos/
 $(PKG)_DESCR    := GEOS
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 3.14.1
-$(PKG)_CHECKSUM := 3c20919cda9a505db07b5216baa980bacdaa0702da715b43f176fb07eff7e716
-$(PKG)_SUBDIR   := geos-$($(PKG)_VERSION)
-$(PKG)_FILE     := geos-$($(PKG)_VERSION).tar.bz2
-$(PKG)_URL      := https://download.osgeo.org/geos/$($(PKG)_FILE)
+$(PKG)_VERSION  := 3.15.1
+$(PKG)_CHECKSUM := 8eb6dc2ea78b00c2f5109c6b0dba9e028c60bad42d7b1b0cc9952b12dc71f571
+$(PKG)_GH_CONF  := libgeos/geos/releases,,,,,.tar.bz2
 $(PKG)_DEPS     := cc
-
-define $(PKG)_UPDATE
-    $(WGET) -q -O- 'https://download.osgeo.org/geos/' | \
-    $(SED) -n 's,.*geos-\([0-9][^>]*\)\.tar.*,\1,p' | \
-    tail -1
-endef
 
 define $(PKG)_BUILD
     # build and install the library
