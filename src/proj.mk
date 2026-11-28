@@ -5,16 +5,9 @@ $(PKG)_WEBSITE  := https://trac.osgeo.org/proj/
 $(PKG)_IGNORE   :=
 $(PKG)_VERSION  := 9.9.0
 $(PKG)_CHECKSUM := 791a0610547eeabb17006cfd49cdbd2034f3240f47ed5e88a1031811f4e2bcf3
+$(PKG)_GH_CONF  := OSGeo/PROJ/releases
 $(PKG)_SUBDIR   := proj-$($(PKG)_VERSION)
-$(PKG)_FILE     := proj-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := https://download.osgeo.org/proj/$($(PKG)_FILE)
 $(PKG)_DEPS     := cc sqlite curl tiff
-
-define $(PKG)_UPDATE
-    $(WGET) -q -O- 'https://download.osgeo.org/proj/' | \
-    $(SED) -n 's,.*title="proj-\([0-9.]\+\)\.tar\.gz".*,\1,p' | \
-    tail -1
-endef
 
 define $(PKG)_BUILD
     cd '$(1)' && '$(TARGET)-cmake' \
