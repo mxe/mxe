@@ -3,8 +3,8 @@
 PKG             := libsvm
 $(PKG)_WEBSITE  := https://www.csie.ntu.edu.tw/~cjlin/libsvm
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 3.22
-$(PKG)_CHECKSUM := 6d81c67d3b13073eb5a25aa77188f141b242ec328518fad95367ede253d0a77d
+$(PKG)_VERSION  := 3.37
+$(PKG)_CHECKSUM := 1fa553edc776be3d62fab4607b96ffa505093ea6e3e759a4c7f96294ff75e29a
 $(PKG)_SUBDIR   := $(PKG)-$($(PKG)_VERSION)
 $(PKG)_FILE     := $(PKG)-$($(PKG)_VERSION).tar.gz
 $(PKG)_URL      := https://www.csie.ntu.edu.tw/~cjlin/$(PKG)/$($(PKG)_FILE)
