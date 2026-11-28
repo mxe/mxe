@@ -4,8 +4,8 @@ PKG             := sdl2_image
 $(PKG)_WEBSITE  := https://www.libsdl.org/
 $(PKG)_DESCR    := SDL2_image
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 2.0.5
-$(PKG)_CHECKSUM := 76b7f67f4c1a5f8368658f0e1e59bdaa4555d1cc7f3a4413178cd735019983ff
+$(PKG)_VERSION  := 2.8.12
+$(PKG)_CHECKSUM := 26f07b431d09a9fb2cd759268030a1c34de44328d17f2a304f0612703a0d8cab
 $(PKG)_GH_CONF  := libsdl-org/SDL_image/releases,release-
 $(PKG)_DEPS     := cc jpeg libpng libwebp sdl2 tiff
 
