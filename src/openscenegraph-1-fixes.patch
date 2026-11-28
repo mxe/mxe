@@ -5,7 +5,7 @@ Contains ad hoc patches for cross building.
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Rashad Kanavath <rashad.kanavath@c-s.fr>
 Date: Sun, 10 Jan 2016 14:04:18 +1100
-Subject: [PATCH 1/5] openscenegraph: use previously built openthreads
+Subject: [PATCH 1/7] openscenegraph: use previously built openthreads
 
 
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
@@ -24,7 +24,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Boris Nagaev <bnagaev@gmail.com>
 Date: Mon, 22 Feb 2016 03:35:28 +0300
-Subject: [PATCH 2/5] disable ffmpeg
+Subject: [PATCH 2/7] disable ffmpeg
 
 OpenSceneGraph is using removed features of ffmpeg, which have
 been deprecated for 3+ years.
@@ -51,7 +51,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Boris Pek <tehnick-8@yandex.ru>
 Date: Wed, 10 Oct 2018 00:56:37 +0300
-Subject: [PATCH 3/5] fix build with GCC < 6.x
+Subject: [PATCH 3/7] fix build with GCC < 6.x
 
 
 diff --git a/src/osgViewer/GraphicsWindowWin32.cpp b/src/osgViewer/GraphicsWindowWin32.cpp
@@ -71,7 +71,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Boris Pek <tehnick-8@yandex.ru>
 Date: Wed, 10 Oct 2018 01:48:22 +0300
-Subject: [PATCH 4/5] fix build of gta plugin when pkg-config is used + update
+Subject: [PATCH 4/7] fix build of gta plugin when pkg-config is used + update
  related variable for build without pkg-config.
 
 
@@ -141,7 +141,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: brodieG <brodieG@users.noreply.github.com>
 Date: Thu, 10 Nov 2022 01:29:08 +0000
-Subject: [PATCH 5/5] add tiff lib dependency
+Subject: [PATCH 5/7] add tiff lib dependency
 
 
 diff --git a/src/osgPlugins/tiff/CMakeLists.txt b/src/osgPlugins/tiff/CMakeLists.txt
@@ -156,3 +156,62 @@ index 1111111..2222222 100644
 +
  #### end var setup  ###
  SETUP_PLUGIN(tiff)
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 23:23:00 +0100
+Subject: [PATCH 6/7] svg plugin: do not wrap rsvg/glib headers in extern "C"
+
+
+diff --git a/src/osgPlugins/svg/ReaderWriterSVG.cpp b/src/osgPlugins/svg/ReaderWriterSVG.cpp
+index 1111111..2222222 100644
+--- a/src/osgPlugins/svg/ReaderWriterSVG.cpp
++++ b/src/osgPlugins/svg/ReaderWriterSVG.cpp
+@@ -22,11 +22,8 @@
+ #include <osgDB/ImageOptions>
+ 
+-extern "C" {
+-    #include <librsvg/rsvg.h>
+-
+-    #ifndef LIBRSVG_CHECK_VERSION
+-        #include <librsvg/rsvg-cairo.h>
+-    #endif
+-}
++#include <librsvg/rsvg.h>
++#ifndef LIBRSVG_CHECK_VERSION
++    #include <librsvg/rsvg-cairo.h>
++#endif
+ 
+ class ReaderWriterSVG : public osgDB::ReaderWriter
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 23:53:00 +0100
+Subject: [PATCH 7/7] FindOpenEXR/Findilmbase: prefer -2_5 versioned libraries
+
+
+diff --git a/CMakeModules/FindOpenEXR.cmake b/CMakeModules/FindOpenEXR.cmake
+index 1111111..2222222 100644
+--- a/CMakeModules/FindOpenEXR.cmake
++++ b/CMakeModules/FindOpenEXR.cmake
+@@ -29,6 +29,6 @@
+ MACRO(OPENEXR_FIND_VAR varname libname)
+     FIND_LIBRARY( ${varname}
+-        NAMES ${libname} ${libname}-2_1 ${libname}-2_2
++        NAMES ${libname}-2_5 ${libname}-2_4 ${libname}-2_3 ${libname}-2_2 ${libname}-2_1 ${libname}
+         PATHS
+         $ENV{OPENEXR_DIR}/lib
+         $ENV{OPENEXR_DIR}
+
+diff --git a/CMakeModules/Findilmbase.cmake b/CMakeModules/Findilmbase.cmake
+index 1111111..2222222 100644
+--- a/CMakeModules/Findilmbase.cmake
++++ b/CMakeModules/Findilmbase.cmake
+@@ -29,6 +29,6 @@
+ MACRO(ILMBASE_FIND_VAR varname libname)
+     FIND_LIBRARY( ${varname}
+-        NAMES ${libname} ${libname}-2_1 ${libname}-2_2
++        NAMES ${libname}-2_5 ${libname}-2_4 ${libname}-2_3 ${libname}-2_2 ${libname}-2_1 ${libname}
+         PATHS
+         $ENV{ILMBASE_DIR}/lib
+         $ENV{ILMBASE_DIR}
