@@ -4,38 +4,30 @@ PKG             := dcmtk
 $(PKG)_WEBSITE  := https://dicom.offis.de/dcmtk.php.en
 $(PKG)_DESCR    := DCMTK
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 3.6.0
-$(PKG)_CHECKSUM := cfc509701122adfa359f1ee160e943c1548c7696b607dbb646c5a06f015ed33a
+$(PKG)_VERSION  := 3.7.1
+$(PKG)_CHECKSUM := 38ac8fceebe201921f6c101493e9611ba12fb5c597db7311df26e95d6d6bf39a
 $(PKG)_GH_CONF  := DCMTK/dcmtk/tags,DCMTK-
-$(PKG)_SUBDIR   := $(PKG)-$($(PKG)_VERSION)
+$(PKG)_SUBDIR   := $(PKG)-DCMTK-$($(PKG)_VERSION)
 $(PKG)_FILE     := $(PKG)-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := https://dicom.offis.de/download/$(PKG)/$(PKG)$(subst .,,$($(PKG)_VERSION))/$($(PKG)_FILE)
-$(PKG)_URL_2    := https://mirrorservice.org/sites/ftp.debian.org/debian/pool/main/d/$(PKG)/$(PKG)_$($(PKG)_VERSION).orig.tar.gz
+$(PKG)_URL      := https://github.com/DCMTK/dcmtk/archive/refs/tags/DCMTK-$($(PKG)_VERSION).tar.gz
+$(PKG)_URL_2    := https://dicom.offis.de/download/$(PKG)/$(PKG)$(subst .,,$($(PKG)_VERSION))/$($(PKG)_FILE)
 $(PKG)_DEPS     := cc libpng libxml2 openssl tiff zlib
 
-# openssl 1.1 breaks build and newer version switched to cmake with
-# build that requires wine - disable openssl for now
-# see plugins/examples/openssl1.0 for example of re-enabling support
-define $(PKG)_BUILD
-    cd '$(1)'/config && autoconf -f
-    cd '$(1)' && ./configure \
-        --host='$(TARGET)' \
-        --prefix='$(PREFIX)/$(TARGET)' \
-        --without-openssl \
-        --with-libtiff \
-        --with-libpng \
-        --with-libxml \
-        --with-libxmlinc='$(PREFIX)/$(TARGET)' \
-        --with-zlib \
-        --without-libwrap \
-        CXX='$(TARGET)-g++' \
-        RANLIB='$(TARGET)-ranlib' \
-        AR='$(TARGET)-ar' \
-        ARFLAGS=cru \
-        LIBTOOL=$(LIBTOOL) \
-        ac_cv_my_c_rightshift_unsigned=no \
-        $($(PKG)_CONFIGURE_OPTS)
-    $(MAKE) -C '$(1)' -j '$(JOBS)' install-lib
-endef
+$(PKG)_PATCHES  := $(realpath $(TOP_DIR)/src/$(PKG)-1-fixes.patch)
 
-$(PKG)_BUILD_SHARED =
+define $(PKG)_BUILD
+    cd '$(BUILD_DIR)' && $(TARGET)-cmake '$(1)' \
+        -DBUILD_APPS=OFF \
+        -DBUILD_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -DDCMTK_NO_TRY_RUN=TRUE \
+        -DDCMTK_ICONV_FLAGS_ANALYZED=TRUE \
+        -DDCMTK_FIXED_ICONV_CONVERSION_FLAGS="AbortTranscodingOnIllegalSequence" \
+        -DDCMTK_STDLIBC_ICONV_HAS_DEFAULT_ENCODING=FALSE \
+        -DDCMTK_WITH_TIFF=ON \
+        -DDCMTK_WITH_PNG=ON \
+        -DDCMTK_WITH_XML=ON \
+        -DDCMTK_WITH_ZLIB=ON \
+        -DDCMTK_WITH_OPENSSL=OFF
+    $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
+    $(MAKE) -C '$(BUILD_DIR)' -j 1 install
+endef
