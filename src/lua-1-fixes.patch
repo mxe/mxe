@@ -5,28 +5,24 @@ Contains ad hoc patches for cross building.
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Boris Nagaev <bnagaev@gmail.com>
 Date: Mon, 4 Jan 2016 01:00:02 +0300
-Subject: [PATCH 1/1] disable readline on linux, macosx and freebsd
+Subject: [PATCH] disable readline on macosx
 
+---
+ src/Makefile | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/Makefile b/src/Makefile
 index 1111111..2222222 100644
 --- a/src/Makefile
 +++ b/src/Makefile
-@@ -113,7 +113,7 @@ c89:
- 	@echo ''
- 
- FreeBSD NetBSD OpenBSD freebsd:
--	$(MAKE) $(ALL) SYSCFLAGS="-DLUA_USE_LINUX -DLUA_USE_READLINE -I/usr/include/edit" SYSLIBS="-Wl,-E -ledit" CC="cc"
-+	$(MAKE) $(ALL) SYSCFLAGS="-DLUA_USE_LINUX -I/usr/include/edit" SYSLIBS="-Wl,-E -ledit" CC="cc"
- 
- generic: $(ALL)
- 
-@@ -126,7 +126,7 @@ linux-readline:
+@@ -127,7 +127,7 @@ linux-readline:
  	$(MAKE) $(ALL) SYSCFLAGS="-DLUA_USE_LINUX -DLUA_USE_READLINE" SYSLIBS="-Wl,-E -ldl -lreadline"
  
  Darwin macos macosx:
--	$(MAKE) $(ALL) SYSCFLAGS="-DLUA_USE_MACOSX -DLUA_USE_READLINE" SYSLIBS="-lreadline"
+-	$(MAKE) $(ALL) SYSCFLAGS="-DLUA_USE_MACOSX" SYSLIBS="-lreadline"
 +	$(MAKE) $(ALL) SYSCFLAGS="-DLUA_USE_MACOSX"
  
  mingw:
- 	$(MAKE) "LUA_A=lua54.dll" "LUA_T=lua.exe" \
+ 	$(MAKE) "LUA_A=lua55.dll" "LUA_T=lua.exe" \
+-- 
+2.43.0
