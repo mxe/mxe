@@ -33,14 +33,14 @@ int main(int argc, char* argv[])
 
   // Tell CEGUI where to find its resources
   DefaultResourceProvider* p_provider = static_cast<DefaultResourceProvider*>(System::getSingleton().getResourceProvider());
-  p_provider->setResourceGroupDirectory("schemes", "../share/cegui-0/schemes");
-  p_provider->setResourceGroupDirectory("imagesets", "../share/cegui-0/imagesets");
-  p_provider->setResourceGroupDirectory("fonts", "../share/cegui-0/fonts");
-  p_provider->setResourceGroupDirectory("layouts", "../share/cegui-0/layouts");
-  p_provider->setResourceGroupDirectory("looknfeels", "../share/cegui-0/looknfeel");
-  p_provider->setResourceGroupDirectory("lua_scripts", "../share/cegui-0/lua_scripts");
-  p_provider->setResourceGroupDirectory("schemas", "../share/cegui-0/xml_schemas");
-  p_provider->setResourceGroupDirectory("animations", "../share/cegui-0/animations");
+  p_provider->setResourceGroupDirectory("schemes", "../share/cegui-9999/schemes");
+  p_provider->setResourceGroupDirectory("imagesets", "../share/cegui-9999/imagesets");
+  p_provider->setResourceGroupDirectory("fonts", "../share/cegui-9999/fonts");
+  p_provider->setResourceGroupDirectory("layouts", "../share/cegui-9999/layouts");
+  p_provider->setResourceGroupDirectory("looknfeels", "../share/cegui-9999/looknfeel");
+  p_provider->setResourceGroupDirectory("lua_scripts", "../share/cegui-9999/lua_scripts");
+  p_provider->setResourceGroupDirectory("schemas", "../share/cegui-9999/xml_schemas");
+  p_provider->setResourceGroupDirectory("animations", "../share/cegui-9999/animations");
 
   // Map the resource request to our provider
   Scheme::setDefaultResourceGroup("schemes");
@@ -59,8 +59,8 @@ int main(int argc, char* argv[])
   SchemeManager::getSingleton().createFromFile("TaharezLook.scheme");
 
   // Mouse cursor
-  CEGUI::GUIContext& gui_context = CEGUI::System::getSingleton().getDefaultGUIContext();
-  gui_context.getMouseCursor().setDefaultImage("TaharezLook/MouseArrow");
+  CEGUI::GUIContext& gui_context = CEGUI::System::getSingleton().createGUIContext(renderer.getDefaultRenderTarget());
+  gui_context.setDefaultCursorImage("TaharezLook/MouseArrow");
 
   // Create the hypothetical CEGUI root window
   Window* p_root_window = WindowManager::getSingleton().createWindow("DefaultWindow", "root");
