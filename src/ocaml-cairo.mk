@@ -23,17 +23,18 @@ define $(PKG)_BUILD
         --host $(TARGET) \
         --build="`config.guess`" \
         --prefix='$(PREFIX)/$(TARGET)'
-    $(MAKE) -C '$(1)' -j '$(JOBS)' install
+    $(SED) -i '/_LIBS/s,-pthread,-lpthread,g; /_LIBS/s,-Wl\,-luuid,-luuid,g' '$(1)/config.make'
+    $(MAKE) -C '$(1)' -j 1 install
     cd '$(1)' && cp -f META $(PREFIX)/$(TARGET)/lib/ocaml/cairo/
 
     # test
+    cp '$(TEST_FILE)' '$(1)/test-$(PKG).ml'
     '$(TARGET)-ocamlfind' opt -linkpkg \
         -package lablgtk2.auto-init \
         -package cairo.lablgtk2 \
+        -cclib -lpthread \
         -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
-        < '$(TEST_FILE)'
+        '$(1)/test-$(PKG).ml'
 endef
 
-$(PKG)_BUILD_x86_64-w64-mingw32 =
-
-$(PKG)_BUILD_SHARED =
+$(PKG)_BUILD_i686-w64-mingw32 =
