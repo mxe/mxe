@@ -3,12 +3,13 @@
 PKG             := xmlrpc-c
 $(PKG)_WEBSITE  := https://xmlrpc-c.sourceforge.io/
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := d4364f4
-$(PKG)_CHECKSUM := fbd79d86020a87ed61dfdf00f78873c0fd925f477a8705f415b9fee0d6d64b19
+$(PKG)_VERSION  := f5b52c0
+$(PKG)_CHECKSUM := d50692d31467d65a99c69a19d5a47e4f75f41d35ea67cf6f442f795fdaf0f341
 $(PKG)_GH_CONF  := mirror/xmlrpc-c/branches/master
 $(PKG)_DEPS     := cc curl pthreads
 
 $(PKG)_MAKE_OPTS = \
+    CC_FOR_BUILD='$(BUILD_CC)' \
     BUILDTOOL_CC=$(BUILD_CC) \
     BUILDTOOL_CCLD=$(BUILD_CC) \
     SHARED_LIB_TYPE=@xmlrpc-c-shared-lib-type@ \
