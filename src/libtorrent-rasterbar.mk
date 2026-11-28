@@ -3,30 +3,22 @@
 PKG             := libtorrent-rasterbar
 $(PKG)_WEBSITE  := https://www.libtorrent.org/
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 1.1.6
-$(PKG)_CHECKSUM := b7c74d004bd121bd6e9f8975ee1fec3c95c74044c6a6250f6b07f259f55121ef
+$(PKG)_VERSION  := 2.0.15
+$(PKG)_CHECKSUM := 5e2e79129823b7ea48721164c32b5aaf83d3fd733b5502100f6705b29f27bb02
 $(PKG)_SUBDIR   := libtorrent-rasterbar-$($(PKG)_VERSION)
 $(PKG)_FILE     := libtorrent-rasterbar-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := https://github.com/arvidn/libtorrent/releases/download/libtorrent-$(subst .,_,$($(PKG)_VERSION))/libtorrent-rasterbar-$($(PKG)_VERSION).tar.gz
+$(PKG)_URL      := https://github.com/arvidn/libtorrent/releases/download/v$($(PKG)_VERSION)/$($(PKG)_FILE)
+$(PKG)_GH_CONF  := arvidn/libtorrent/releases,v
 $(PKG)_DEPS     := cc boost openssl
 
-define $(PKG)_UPDATE
-    git ls-remote --tags 'https://github.com/arvidn/libtorrent.git' | \
-    $(SED) -n 's#.*refs/tags/v\(1\.[0-9.]*\)$$#\1#p' | \
-    $(SORT) -V | \
-    tail -1
-endef
-
 define $(PKG)_BUILD
-    cd '$(BUILD_DIR)' && '$(SOURCE_DIR)/configure' \
-        $(MXE_CONFIGURE_OPTS) \
-        PKG_CONFIG='$(PREFIX)/bin/$(TARGET)-pkg-config' \
-        --with-boost='$(PREFIX)/$(TARGET)' \
-        --disable-debug \
-        --disable-tests \
-        --disable-examples \
-        CXXFLAGS='-g -O2' \
-        LIBS='-lws2_32 -lmswsock'
-    $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)' LDFLAGS=-no-undefined
-    $(MAKE) -C '$(BUILD_DIR)' -j 1 install LDFLAGS=-no-undefined
+    '$(TARGET)-cmake' -S '$(SOURCE_DIR)' -B '$(BUILD_DIR)' \
+        -DBUILD_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -Dstatic_runtime=OFF \
+        -Dbuild_tests=OFF \
+        -Dbuild_examples=OFF \
+        -Dbuild_tools=OFF \
+        -Dencryption=ON
+    '$(TARGET)-cmake' --build '$(BUILD_DIR)' --parallel '$(JOBS)'
+    '$(TARGET)-cmake' --install '$(BUILD_DIR)'
 endef
