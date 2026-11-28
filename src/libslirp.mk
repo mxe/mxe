@@ -3,11 +3,11 @@
 PKG             := libslirp
 $(PKG)_WEBSITE  := https://gitlab.freedesktop.org/slirp/libslirp
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 4.7.0
+$(PKG)_VERSION  := 4.9.7
 $(PKG)_SUBDIR   := libslirp-v$($(PKG)_VERSION)
-$(PKG)_FILE     := libslirp-v$($(PKG)_VERSION).tar.gz
-$(PKG)_CHECKSUM := 9398f0ec5a581d4e1cd6856b88ae83927e458d643788c3391a39e61b75db3d3b
-$(PKG)_URL      := https://gitlab.freedesktop.org/slirp/$(PKG)/-/archive/v$($(PKG)_VERSION)/$($(PKG)_FILE)
+$(PKG)_FILE     := $(PKG)_$($(PKG)_VERSION).orig.tar.bz2
+$(PKG)_CHECKSUM := 363dfacf2821758c52388303b691093030b43ce8fd63142a55e878cbeb9a889c
+$(PKG)_URL      := https://deb.debian.org/debian/pool/main/libs/$(PKG)/$($(PKG)_FILE)
 $(PKG)_DEPS     := cc glib meson-wrapper
 
 define $(PKG)_UPDATE
@@ -19,9 +19,12 @@ endef
 
 define $(PKG)_BUILD
     '$(MXE_MESON_WRAPPER)' $(MXE_MESON_OPTS) \
+        $(if $(BUILD_STATIC),-Dc_args='-DLIBSLIRP_STATIC') \
         $(PKG_MESON_OPTS) \
         '$(BUILD_DIR)' '$(SOURCE_DIR)'
     '$(MXE_NINJA)' -C '$(BUILD_DIR)' -j '$(JOBS)' install
+    $(if $(BUILD_STATIC),\
+        $(SED) -i 's|^Cflags:.*|& -DLIBSLIRP_STATIC|' '$(PREFIX)/$(TARGET)/lib/pkgconfig/slirp.pc')
 
     '$(TARGET)-gcc' \
         '$(TEST_FILE)' -o '$(PREFIX)/$(TARGET)/bin/test-libslirp.exe' \
