@@ -4,61 +4,35 @@ PKG             := openexr
 $(PKG)_WEBSITE  := https://www.openexr.com/
 $(PKG)_DESCR    := OpenEXR
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 2.2.0
-$(PKG)_CHECKSUM := 36a012f6c43213f840ce29a8b182700f6cf6b214bea0d5735594136b44914231
+$(PKG)_VERSION  := 2.5.10
+$(PKG)_CHECKSUM := c081fd982a1ba960f0faf41f152ffa035e1fbb071283ce10424116874fc8ce48
 $(PKG)_SUBDIR   := openexr-$($(PKG)_VERSION)
 $(PKG)_FILE     := openexr-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := https://download.savannah.nongnu.org/releases/openexr/$($(PKG)_FILE)
-$(PKG)_DEPS     := cc ilmbase pthreads zlib
+$(PKG)_URL      := https://github.com/AcademySoftwareFoundation/openexr/archive/v$($(PKG)_VERSION).tar.gz
+$(PKG)_DEPS     := cc pthreads zlib
 
-$(PKG)_GH_CONF := AcademySoftwareFoundation/openexr/tags,v
+define $(PKG)_UPDATE
+    git ls-remote --tags 'https://github.com/AcademySoftwareFoundation/openexr.git' | \
+    $(SED) -n 's#.*refs/tags/v\(2\.[0-9.]*\)$$#\1#p' | \
+    $(SORT) -V | \
+    tail -1
+endef
 
 define $(PKG)_BUILD
-    # Update auto-stuff, except autoheader, because if fails...
-    cd '$(1)' && AUTOHEADER=true autoreconf -fi
-    # unpack and build a native version of ilmbase
-    cd '$(1)' && $(call UNPACK_PKG_ARCHIVE,ilmbase)
-    $(foreach PKG_PATCH,$(sort $(wildcard $(TOP_DIR)/src/ilmbase-*.patch)),
-        (cd '$(1)/$(ilmbase_SUBDIR)' && $(PATCH) -p1 -u) < $(PKG_PATCH))
-    echo 'echo $1' > '$(1)/$(ilmbase_SUBDIR)/config.sub'
-    cd '$(1)/$(ilmbase_SUBDIR)' && $(SHELL) ./configure \
-        --build="`config.guess`" \
-        --disable-shared \
-        --prefix='$(1)/ilmbase' \
-        --enable-threading=no \
-        --disable-posix-sem \
-        CXXFLAGS="-g -O2 -std=gnu++0x" \
-        CONFIG_SHELL=$(SHELL) \
-        SHELL=$(SHELL)
-    $(MAKE) -C '$(1)/$(ilmbase_SUBDIR)' -j '$(JOBS)' install \
-        bin_PROGRAMS= sbin_PROGRAMS= noinst_PROGRAMS=
-    cd '$(1)' && ./configure \
-        $(MXE_CONFIGURE_OPTS) \
-        --disable-threading \
-        --disable-posix-sem \
-        --disable-ilmbasetest \
-        PKG_CONFIG='$(PREFIX)/bin/$(TARGET)-pkg-config' \
-        CXXFLAGS="-g -O2 -std=gnu++0x"
-    # build the code generator manually
-    cd '$(1)/IlmImf' && $(BUILD_CXX) -O2 \
-        -I'$(1)/ilmbase/include/OpenEXR' \
-        -L'$(1)/ilmbase/lib' \
-        b44ExpLogTable.cpp \
-        -lHalf \
-        -o b44ExpLogTable
-    '$(1)/IlmImf/b44ExpLogTable' > '$(1)/IlmImf/b44ExpLogTable.h'
-    cd '$(1)/IlmImf' && $(BUILD_CXX) -O2 \
-        -I'$(1)/config' -I. \
-        -I'$(1)/ilmbase/include/OpenEXR' \
-        -L'$(1)/ilmbase/lib' \
-        dwaLookups.cpp \
-        -lHalf -lIlmThread -lIex -lpthread \
-        -o dwaLookups
-    '$(1)/IlmImf/dwaLookups' > '$(1)/IlmImf/dwaLookups.h'
-    $(MAKE) -C '$(1)' -j '$(JOBS)' install bin_PROGRAMS= sbin_PROGRAMS= noinst_PROGRAMS=
+    '$(TARGET)-cmake' -S '$(SOURCE_DIR)' -B '$(BUILD_DIR)' \
+        -DBUILD_TESTING=OFF \
+        -DPYILMBASE_ENABLE=OFF \
+        -DINSTALL_OPENEXR_DOCS=OFF \
+        -DINSTALL_OPENEXR_EXAMPLES=OFF \
+        -DOPENEXR_BUILD_BOTH_STATIC_SHARED=OFF \
+        -DOPENEXR_INSTALL_PKG_CONFIG=ON \
+        -DILMBASE_INSTALL_PKG_CONFIG=ON \
+        -DBUILD_SHARED_LIBS=$(CMAKE_SHARED_BOOL)
+    '$(TARGET)-cmake' --build '$(BUILD_DIR)' -j '$(JOBS)'
+    '$(TARGET)-cmake' --install '$(BUILD_DIR)'
 
     '$(TARGET)-g++' \
-        -Wall -Wextra -std=gnu++0x \
+        -Wall -Wextra -std=c++11 \
         '$(TEST_FILE)' -o '$(PREFIX)/$(TARGET)/bin/test-openexr.exe' \
         `'$(TARGET)-pkg-config' OpenEXR --cflags --libs`
 endef
