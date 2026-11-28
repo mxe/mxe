@@ -5,15 +5,14 @@ Contains ad hoc patches for cross building.
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: brodieG <brodieG@users.noreply.github.com>
 Date: Sat, 5 Nov 2022 23:59:32 +0000
-Subject: [PATCH 1/9] Apply vcpkg Module Find* Fixes
+Subject: [PATCH 1/5] Apply vcpkg Module Find* Fixes
 
-Taken from https://github.com/microsoft/vcpkg/pull/22392/commits
 
 diff --git a/cmake/modules/packages/FindFreeXL.cmake b/cmake/modules/packages/FindFreeXL.cmake
 index 1111111..2222222 100644
 --- a/cmake/modules/packages/FindFreeXL.cmake
 +++ b/cmake/modules/packages/FindFreeXL.cmake
-@@ -37,7 +37,15 @@ include(SelectLibraryConfigurations)
+@@ -37,7 +37,15 @@
  
  find_package(PkgConfig QUIET)
  if(PKG_CONFIG_FOUND)
@@ -30,18 +29,19 @@ index 1111111..2222222 100644
  endif()
  
  find_path(FREEXL_INCLUDE_DIR
+
 diff --git a/cmake/modules/packages/FindOpenJPEG.cmake b/cmake/modules/packages/FindOpenJPEG.cmake
 index 1111111..2222222 100644
 --- a/cmake/modules/packages/FindOpenJPEG.cmake
 +++ b/cmake/modules/packages/FindOpenJPEG.cmake
-@@ -32,9 +32,18 @@ endfunction()
+@@ -32,8 +32,17 @@
  
  find_package(PkgConfig QUIET)
  if(PKG_CONFIG_FOUND)
 -    pkg_check_modules(PC_OPENJPEG QUIET libopenjp2)
 +    pkg_check_modules(PC_OPENJPEG QUIET IMPORTED_TARGET libopenjp2)
-     set(OPENJPEG_VERSION_STRING ${PC_OPENJPEG_VERSION})
- endif()
+     set(OpenJPEG_VERSION_STRING ${PC_OPENJPEG_VERSION})
++endif()
 +if(PC_OPENJPEG_FOUND)
 +    set(OPENJPEG_INCLUDE_DIR "${PC_OPENJPEG_INCLUDE_DIRS}" CACHE STRING "")
 +    set(OPENJPEG_LIBRARY "${PC_OPENJPEG_LIBRARIES}" CACHE STRING "")
@@ -50,63 +50,22 @@ index 1111111..2222222 100644
 +        set_target_properties(OPENJPEG::OpenJPEG PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "${PC_OPENJPEG_INCLUDE_DIRS}")
 +        set_target_properties(OPENJPEG::OpenJPEG PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_OPENJPEG)
 +    endif()
-+endif()
- 
- 
- find_path(OPENJPEG_INCLUDE_DIR opj_config.h
-diff --git a/cmake/modules/packages/FindPoppler.cmake b/cmake/modules/packages/FindPoppler.cmake
-index 1111111..2222222 100644
---- a/cmake/modules/packages/FindPoppler.cmake
-+++ b/cmake/modules/packages/FindPoppler.cmake
-@@ -42,11 +42,19 @@ This module defines the following variables:
- 
- find_package(PkgConfig QUIET)
- if(PKG_CONFIG_FOUND)
--  pkg_check_modules(PC_Poppler QUIET poppler)
-+  pkg_check_modules(PC_Poppler QUIET IMPORTED_TARGET poppler)
-   if(PC_Poppler_VERSION)
-     set(Poppler_VERSION_STRING ${PC_Poppler_VERSION})
-   endif()
  endif()
-+if(PC_Poppler_FOUND)
-+    set(Poppler_INCLUDE_DIR "${PC_Poppler_INCLUDE_DIRS}" CACHE STRING "")
-+    set(Poppler_LIBRARY "${PC_Poppler_LIBRARIES}" CACHE STRING "")
-+    if(NOT TARGET Poppler::Poppler)
-+        add_library(Poppler::Poppler INTERFACE IMPORTED)
-+        set_target_properties(Poppler::Poppler PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_Poppler)
-+    endif()
-+endif()
- find_path(Poppler_INCLUDE_DIR NAMES "poppler-config.h" "cpp/poppler-version.h" "qt5/poppler-qt5.h" "qt4/poppler-qt4.h"
-           "glib/poppler.h"
-           HINTS ${PC_Poppler_INCLUDE_DIRS}
-@@ -77,6 +85,15 @@ endforeach()
- foreach(_comp IN LISTS Poppler_known_components)
-   list(FIND Poppler_FIND_COMPONENTS "${_comp}" _nextcomp)
-   if(_nextcomp GREATER -1)
-+    pkg_check_modules(PC_Poppler_${_comp} QUIET IMPORTED_TARGET ${Poppler_${_comp}_pkg_config})
-+    if(PC_Poppler_${_comp}_FOUND)
-+      set(Poppler_${_comp}_INCLUDE_DIR "${PC_Poppler_${_comp}_INCLUDE_DIRS}" CACHE STRING "")
-+      set(Poppler_${_comp}_LIBRARY "${PC_Poppler_${_comp}_LIBRARIES}" CACHE STRING "")
-+      if(NOT TARGET Poppler::Poppler_${_comp})
-+          add_library(Poppler::${_comp} INTERFACE IMPORTED)
-+          set_target_properties(Poppler::${_comp} PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_Poppler_${_comp})
-+        endif()
-+    endif()
-     find_path(Poppler_${_comp}_INCLUDE_DIR
-               NAMES ${Poppler_${_comp}_header}
-               PATH_SUFFIXES poppler
+ 
+ 
+
 diff --git a/cmake/modules/packages/FindSPATIALITE.cmake b/cmake/modules/packages/FindSPATIALITE.cmake
 index 1111111..2222222 100644
 --- a/cmake/modules/packages/FindSPATIALITE.cmake
 +++ b/cmake/modules/packages/FindSPATIALITE.cmake
-@@ -38,9 +38,17 @@ endif()
+@@ -33,8 +33,16 @@
  
  find_package(PkgConfig QUIET)
  if(PKG_CONFIG_FOUND)
 -    pkg_check_modules(PC_SPATIALITE QUIET spatialite)
 +    pkg_check_modules(PC_SPATIALITE QUIET IMPORTED_TARGET spatialite)
      set(SPATIALITE_VERSION_STRING ${PC_SPATIALITE_VERSION})
- endif()
++endif()
 +if(PC_SPATIALITE_FOUND)
 +    set(SPATIALITE_INCLUDE_DIR "${PC_SPATIALITE_INCLUDE_DIRS}" CACHE STRING "")
 +    set(SPATIALITE_LIBRARY "${PC_SPATIALITE_LIBRARIES}" CACHE STRING "")
@@ -114,33 +73,46 @@ index 1111111..2222222 100644
 +        add_library(SPATIALITE::SPATIALITE INTERFACE IMPORTED)
 +        set_target_properties(SPATIALITE::SPATIALITE PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_SPATIALITE)
 +    endif()
-+endif()
+ endif()
  
  find_path(SPATIALITE_INCLUDE_DIR
-           NAMES spatialite.h
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: brodieG <brodieG@users.noreply.github.com>
 Date: Sun, 6 Nov 2022 00:00:26 +0000
-Subject: [PATCH 2/9] Add/Fix Find* for HDF4 and PostgreSQL
+Subject: [PATCH 2/5] Add/Fix Find* for HDF4 and PostgreSQL
 
 
 diff --git a/cmake/modules/packages/FindHDF4.cmake b/cmake/modules/packages/FindHDF4.cmake
 index 1111111..2222222 100644
 --- a/cmake/modules/packages/FindHDF4.cmake
 +++ b/cmake/modules/packages/FindHDF4.cmake
-@@ -22,110 +22,54 @@ This module defines the following :prop_tgt:`IMPORTED` target:
- #]=======================================================================]
+@@ -23,111 +23,54 @@
  #
  
--
+ 
 -include(SelectLibraryConfigurations)
--
++# The original code is modified for use with MXE where hdf4 provides
++# df.pc and mfhdf.pc pkg-config files.
+ 
 -set(HDF4_PATHS
 -    /usr/lib/hdf4
 -    /usr/local/hdf4
 -    )
--
++find_package(PkgConfig QUIET)
++if(PKG_CONFIG_FOUND)
++  pkg_check_modules(PC_Hdf4df QUIET IMPORTED_TARGET df)
++  if(PC_Hdf4df_VERSION)
++    set(HDF4_VERSION_STRING ${PC_Hdf4df_VERSION})
++  endif()
++endif()
++if(PC_Hdf4df_FOUND)
++  if(NOT TARGET PkgConfig::Hdf4df)
++    add_library(PkgConfig::Hdf4df INTERFACE IMPORTED)
++    set_target_properties(PkgConfig::Hdf4df PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_Hdf4df)
++  endif()
++  list(APPEND HDF4_TARGETS PkgConfig::Hdf4df)
+ 
 -find_path(HDF4_INCLUDE_DIR hdf.h
 -          PATHS ${HDF4_PATHS}
 -          PATH_SUFFIXES
@@ -167,35 +139,22 @@ index 1111111..2222222 100644
 -        set(HDF4_VERSION_STRING "${HDF4_VERSION_MAJOR}.${HDF4_VERSION_MINOR}.${HDF4_VERSION_RELEASE}_${HDF4_VERSION_SUBRELEASE}")
 -    else()
 -        set(HDF4_VERSION_STRING "${HDF4_VERSION_MAJOR}.${HDF4_VERSION_MINOR}.${HDF4_VERSION_RELEASE}")
--    endif()
-+# The original code is modified for use with MXE where hdf4 is configured
-+# with autotools and .pc files are available.
-+
-+find_package(PkgConfig QUIET)
-+if(PKG_CONFIG_FOUND)
-+  pkg_check_modules(PC_Hdf4df QUIET IMPORTED_TARGET df)
-+  if(PC_Hdf4df_VERSION)
-+    set(HDF4_VERSION_STRING ${PC_Hdf4df_VERSION})
-+  endif()
- endif()
-+if(PC_Hdf4df_FOUND)
-+  if(NOT TARGET PkgConfig::Hdf4df)
-+    add_library(PkgConfig::Hdf4df INTERFACE IMPORTED)
-+    set_target_properties(PkgConfig::Hdf4df PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_Hdf4df)
-+  endif()
-+  list(APPEND HDF4_TARGETS PkgConfig::Hdf4df)
- 
--if(NOT DEFINED HDF4_COMPONENTS)
--  set(HDF4_COMPONENTS df mfhdf xdr szip)
 +  pkg_check_modules(PC_Hdf4mfhdf QUIET IMPORTED_TARGET mfhdf)
 +  if(PC_Hdf4mfhdf_FOUND)
 +    if(NOT TARGET PkgConfig::Hdf4mfhdf)
 +      add_library(PkgConfig::Hdf4mfhdf INTERFACE IMPORTED)
 +      set_target_properties(PkgConfig::Hdf4mfhdf PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_Hdf4mfhdf)
-+    endif()
+     endif()
 +    list(APPEND HDF4_TARGETS PkgConfig::Hdf4mfhdf)
 +  endif()
  endif()
+ 
+-if(NOT DEFINED HDF4_COMPONENTS)
+-  set(HDF4_COMPONENTS df mfhdf xdr szip)
+-endif()
++find_path(
++  HDF4_INCLUDE_DIR NAMES "hdf.h"
++  HINTS ${PC_Hdf4df_INCLUDE_DIRS})
  
 -if(HDF4_INCLUDE_DIR)
 -    # Debian supplies the HDF4 library which does not conflict with NetCDF.
@@ -211,9 +170,11 @@ index 1111111..2222222 100644
 -        endif()
 -        find_library(HDF4_${tgt}_LIBRARY_DEBUG
 -                     NAMES ${_names_debug}
+-                     NAMES_PER_DIR
 -                     PATHS ${HDF4_PATHS}/lib)
 -        find_library(HDF4_${tgt}_LIBRARY_RELEASE
 -                     NAMES ${_names_release}
+-                     NAMES_PER_DIR
 -                     PATHS ${HDF4_PATHS}/lib)
 -        select_library_configurations(HDF4_${tgt})
 -        mark_as_advanced(HDF4_${tgt}_LIBRARY HDF4_${tgt}_LIBRARY_RELEASE HDF4_${tgt}_LIBRARY_DEBUG )
@@ -225,10 +186,7 @@ index 1111111..2222222 100644
 -            list(APPEND HDF4_LIBRARIES "${HDF4_${_comp}_LIBRARY}")
 -        endif()
 -    endforeach()
-+find_path(
-+  HDF4_INCLUDE_DIR NAMES "hdf.h"
-+  HINTS ${PC_Hdf4df_INCLUDE_DIRS})
- 
+-
 -    if(WIN32)
 -        find_library(WS2_32_LIBRARY ws2_32)
 -        if(WS2_32_LIBRARY)
@@ -236,7 +194,7 @@ index 1111111..2222222 100644
 -        endif()
 -    endif()
 -endif()
-+find_library(HDF4DF_LIBRARY NAMES df HINTS ${PC_Hdf4df_LIBRARY_DIRS})
++find_library(HDF4DF_LIBRARY NAMES df hdf HINTS ${PC_Hdf4df_LIBRARY_DIRS})
 +find_library(HDF4MFHDF_LIBRARY NAMES mfhdf HINTS ${PC_Hdf4mfhdf_LIBRARY_DIRS})
  
  include(FindPackageHandleStandardArgs)
@@ -265,7 +223,7 @@ index 1111111..2222222 100644
 -
 -      add_library(HDF4::HDF4 INTERFACE IMPORTED)
 -      set_target_properties(HDF4::HDF4 PROPERTIES
--                            INTERFACE_INCLUDE_DIRECTORIES ${HDF4_INCLUDE_DIRS}
+-                            INTERFACE_INCLUDE_DIRECTORIES "${HDF4_INCLUDE_DIRS}"
 -                            INTERFACE_LINK_LIBRARIES "${HDF4_TARGETS}")
 +    add_library(HDF4::HDF4 INTERFACE IMPORTED)
 +    set_target_properties(HDF4::HDF4 PROPERTIES
@@ -273,6 +231,7 @@ index 1111111..2222222 100644
 +                          INTERFACE_LINK_LIBRARIES "${HDF4_TARGETS}")
    endif()
  endif()
+
 diff --git a/cmake/modules/packages/FindPostgreSQL.cmake b/cmake/modules/packages/FindPostgreSQL.cmake
 new file mode 100644
 index 0000000..61725fb
@@ -607,543 +566,17 @@ index 0000000..61725fb
 +mark_as_advanced(PostgreSQL_INCLUDE_DIR PostgreSQL_TYPE_INCLUDE_DIR)
 +
 +cmake_policy(POP)
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: brodieG <brodieG@users.noreply.github.com>
-Date: Sat, 12 Nov 2022 13:50:57 +0000
-Subject: [PATCH 3/9] Fix Find* for Blosc
-
-
-diff --git a/cmake/modules/packages/FindBlosc.cmake b/cmake/modules/packages/FindBlosc.cmake
-index 1111111..2222222 100644
---- a/cmake/modules/packages/FindBlosc.cmake
-+++ b/cmake/modules/packages/FindBlosc.cmake
-@@ -70,5 +70,13 @@ if(NOT BLOSC_FOUND)
-         INTERFACE_INCLUDE_DIRECTORIES "${BLOSC_INCLUDE_DIR}"
-       )
-     endif()
-+    # Try to find pkgconfig specified library dependencies
-+    find_package(PkgConfig QUIET)
-+    if(PKG_CONFIG_FOUND)
-+      pkg_check_modules(PC_blosc QUIET IMPORTED_TARGET blosc)
-+    endif()
-+    if(PC_pq_FOUND)
-+      set_target_properties(Blosc::Blosc PROPERTIES INTERFACE_LINK_LIBRARIES PkgConfig::PC_blosc)
-+    endif()
-   endif()
- endif()
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: brodieG <brodieG@users.noreply.github.com>
-Date: Wed, 18 Jan 2023 10:58:02 +0000
-Subject: [PATCH 4/9] remove setting of __MSVCRT_CERSION__ (from OCTAVE)
-
-Originally:
-From: Jeremy Drake <github@jdrake.com>
-
-Date: Mon, 18 Oct 2021 11:02:08 -0700
-
-Subject: [PATCH] gdal: don't define __MSVCRT_VERSION__
-https://hg.octave.org/mxe-octave/file/tip/src/gdal-2-ucrt.patch
-
-diff --git a/port/cpl_port.h b/port/cpl_port.h
-index 1111111..2222222 100644
---- a/port/cpl_port.h
-+++ b/port/cpl_port.h
-@@ -114,15 +114,6 @@
- /*      MinGW stuff                                                     */
- /* ==================================================================== */
- 
--/* We need __MSVCRT_VERSION__ >= 0x0700 to have "_aligned_malloc" */
--/* Latest versions of mingw32 define it, but with older ones, */
--/* we need to define it manually */
--#if defined(__MINGW32__)
--#ifndef __MSVCRT_VERSION__
--#define __MSVCRT_VERSION__ 0x0700
--#endif
--#endif
--
- /* Needed for std=c11 on Solaris to have strcasecmp() */
- #if defined(GDAL_COMPILATION) && defined(__sun__) &&                           \
-     (__STDC_VERSION__ + 0) >= 201112L && (_XOPEN_SOURCE + 0) < 600
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: brodieG <brodieG@users.noreply.github.com>
-Date: Wed, 18 Jan 2023 10:58:42 +0000
-Subject: [PATCH 5/9] extend wmain use to C apps
-
-The change is patterned on what is done for the CPP apps
-
-diff --git a/apps/commonutils.h b/apps/commonutils.h
-index 1111111..2222222 100644
---- a/apps/commonutils.h
-+++ b/apps/commonutils.h
-@@ -80,7 +80,44 @@ extern "C" int wmain(int argc, wchar_t **argv_w, wchar_t ** /* envp */);
- #define MAIN_END
- 
- #endif  // defined(WIN32)
--#endif  // defined(__cplusplus)
-+#else // defined(__cplusplus) ----------------------------------
-+
-+#if defined(WIN32) && (defined(_MSC_VER) || defined(SUPPORTS_WMAIN))
-+
-+#include <wchar.h>
-+#include <stdlib.h>
-+#include "cpl_conv.h"
-+#include "cpl_string.h"
-+
-+int wmain( int argc, wchar_t ** argv_w, wchar_t ** envp );
-+
-+#define MAIN_START(argc, argv) \
-+  int wmain( int argc, wchar_t ** argv_w, wchar_t **envp ) \
-+  { \
-+    char **argv = (char**)(CPLCalloc(argc + 1, sizeof(char*))); \
-+    { \
-+      int i; \
-+      for( i = 0; i < argc; i++ ) \
-+      { \
-+        argv[i] = CPLRecodeFromWChar( argv_w[i], CPL_ENC_UCS2, CPL_ENC_UTF8 ); \
-+      } \
-+    }
-+
-+// NOTE: memory will not be explicitly freed on exit/return from wmain()
-+
-+#define MAIN_END CSLDestroy(argv); \
-+    return 0; \
-+  }
-+
-+#else // defined(WIN32)
-+
-+#define MAIN_START(argc, argv) \
-+    int main(int argc, char **argv)
-+
-+#define MAIN_END
-+
-+#endif // defined(WIN32)
-+#endif // (!__cplusplus__)
- 
- CPL_C_START
- 
-diff --git a/apps/dumpoverviews.cpp b/apps/dumpoverviews.cpp
-index 1111111..2222222 100644
---- a/apps/dumpoverviews.cpp
-+++ b/apps/dumpoverviews.cpp
-@@ -31,6 +31,7 @@
- #include "cpl_string.h"
- #include "gdal_priv.h"
- #include "ogr_spatialref.h"
-+#include "commonutils.h"
- 
- static void DumpBand(GDALDatasetH hBaseDS, GDALRasterBandH hBand,
-                      const char *pszName);
-@@ -49,7 +50,7 @@ static void Usage()
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char **argv)
-+MAIN_START(argc, argv)
- 
- {
-     GDALAllRegister();
-@@ -184,6 +185,7 @@ int main(int argc, char **argv)
- 
-     return 0;
- }
-+MAIN_END
- 
- /************************************************************************/
- /*                              DumpBand()                              */
-diff --git a/apps/gdal2ogr.c b/apps/gdal2ogr.c
-index 1111111..2222222 100644
---- a/apps/gdal2ogr.c
-+++ b/apps/gdal2ogr.c
-@@ -31,6 +31,7 @@
- #include "ogr_api.h"
- #include "ogr_srs_api.h"
- #include "cpl_string.h"
-+#include "commonutils.h"
- 
- /************************************************************************/
- /*                               Usage()                                */
-@@ -73,7 +74,7 @@ void Usage()
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char *argv[])
-+MAIN_START(argc, argv)
- {
-     const char *pszFormat = "ESRI Shapefile";
-     char *pszLayerName = NULL;
-@@ -344,3 +345,4 @@ int main(int argc, char *argv[])
- 
-     return 0;
- }
-+MAIN_END
-\ No newline at end of file
-diff --git a/apps/gdalasyncread.cpp b/apps/gdalasyncread.cpp
-index 1111111..2222222 100644
---- a/apps/gdalasyncread.cpp
-+++ b/apps/gdalasyncread.cpp
-@@ -32,6 +32,7 @@
- #include "gdal_version.h"
- #include "gdal_priv.h"
- #include "ogr_spatialref.h"
-+#include "commonutils.h"
- 
- /* ******************************************************************** */
- /*                               Usage()                                */
-@@ -71,7 +72,7 @@ static void Usage()
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char **argv)
-+MAIN_START(argc, argv)
- 
- {
-     GDALDatasetH hSrcDS, hDstDS;
-@@ -561,3 +562,4 @@ int main(int argc, char **argv)
-     GDALDumpOpenDatasets(stderr);
-     GDALDestroyDriverManager();
- }
-+MAIN_END
-diff --git a/apps/gdalflattenmask.c b/apps/gdalflattenmask.c
-index 1111111..2222222 100644
---- a/apps/gdalflattenmask.c
-+++ b/apps/gdalflattenmask.c
-@@ -29,6 +29,7 @@
- #include "gdal.h"
- #include "cpl_conv.h"
- #include "cpl_string.h"
-+#include "commonutils.h"
- 
- /************************************************************************/
- /*                               Usage()                                */
-@@ -59,7 +60,7 @@ static void Usage()
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char *argv[])
-+MAIN_START(argc, argv)
- {
-     const char *pszFormat = "GTiff";
-     const char *pszSrcFilename = NULL;
-@@ -345,3 +346,4 @@ int main(int argc, char *argv[])
- 
-     return 0;
- }
-+MAIN_END
-diff --git a/apps/gdaltorture.cpp b/apps/gdaltorture.cpp
-index 1111111..2222222 100644
---- a/apps/gdaltorture.cpp
-+++ b/apps/gdaltorture.cpp
-@@ -29,6 +29,7 @@
- #include "gdal.h"
- #include "cpl_string.h"
- #include "cpl_conv.h"
-+#include "commonutils.h"
- 
- #include <cassert>
- 
-@@ -232,7 +233,7 @@ static void ProcessTortureTarget(const char *pszTarget, char **papszSiblingList,
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char **argv)
-+MAIN_START(argc, argv)
- {
-     GDALAllRegister();
- 
-@@ -287,3 +288,4 @@ int main(int argc, char **argv)
- 
-     return 0;
- }
-+MAIN_END
-\ No newline at end of file
-diff --git a/apps/gdalwarpsimple.c b/apps/gdalwarpsimple.c
-index 1111111..2222222 100644
---- a/apps/gdalwarpsimple.c
-+++ b/apps/gdalwarpsimple.c
-@@ -31,6 +31,7 @@
- #include "gdal_alg.h"
- #include "cpl_string.h"
- #include "ogr_srs_api.h"
-+#include "commonutils.h"
- 
- static GDALDatasetH GDALWarpCreateOutput(GDALDatasetH hSrcDS,
-                                          const char *pszFilename,
-@@ -89,7 +90,7 @@ char *SanitizeSRS(const char *pszUserInput)
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char **argv)
-+MAIN_START(argc, argv)
- 
- {
-     GDALDatasetH hSrcDS, hDstDS;
-@@ -308,6 +309,7 @@ int main(int argc, char **argv)
- 
-     exit(0);
- }
-+MAIN_END
- 
- /************************************************************************/
- /*                        GDALWarpCreateOutput()                        */
-diff --git a/apps/multireadtest.cpp b/apps/multireadtest.cpp
-index 1111111..2222222 100644
---- a/apps/multireadtest.cpp
-+++ b/apps/multireadtest.cpp
-@@ -30,6 +30,7 @@
- #include "gdal_alg.h"
- #include "cpl_multiproc.h"
- #include "cpl_string.h"
-+#include "commonutils.h"
- #include <vector>
- 
- static int nIterations = 1;
-@@ -119,8 +120,7 @@ static void WorkerFunc(void *arg)
- /*                                main()                                */
- /************************************************************************/
- 
--int main(int argc, char **argv)
--
-+MAIN_START(argc, argv)
- {
-     /* -------------------------------------------------------------------- */
-     /*      Process arguments.                                              */
-@@ -252,3 +252,4 @@ int main(int argc, char **argv)
- 
-     return 0;
- }
-+MAIN_END
-diff --git a/apps/testreprojmulti.cpp b/apps/testreprojmulti.cpp
-index 1111111..2222222 100644
---- a/apps/testreprojmulti.cpp
-+++ b/apps/testreprojmulti.cpp
-@@ -32,6 +32,7 @@
- #include "cpl_atomic_ops.h"
- #include "cpl_multiproc.h"
- #include "ogr_spatialref.h"
-+#include "commonutils.h"
- 
- double *padfRefX = nullptr;
- double *padfRefY = nullptr;
-@@ -73,7 +74,7 @@ static void ReprojFunc(void * /* unused */)
-     }
- }
- 
--int main(int argc, char *argv[])
-+MAIN_START(argc, argv)
- {
-     int nThreads = 2;
- 
-@@ -118,3 +119,4 @@ int main(int argc, char *argv[])
- 
-     return 0;
- }
-+MAIN_END
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Mark Brand <mabrand@mabrand.nl>
-Date: Fri, 9 Oct 2026 16:02:01 +0200
-Subject: [PATCH 6/9] update FindSQLite3.cmake from gdal 3.13.3 version
-
-
-diff --git a/cmake/modules/packages/FindSQLite3.cmake b/cmake/modules/packages/FindSQLite3.cmake
-index 1111111..2222222 100644
---- a/cmake/modules/packages/FindSQLite3.cmake
-+++ b/cmake/modules/packages/FindSQLite3.cmake
-@@ -8,7 +8,7 @@ Find the SQLite libraries, v3
- IMPORTED targets
- ^^^^^^^^^^^^^^^^
- This module defines the following :prop_tgt:`IMPORTED` target:
--``SQLite::SQLite3``
-+``SQLite3::SQLite3``
- Result variables
- ^^^^^^^^^^^^^^^^
- This module will set the following variables if found:
-@@ -26,7 +26,7 @@ This module will set the following variables if found:
-   Copyright (c) 2018,2021 Hiroshi Miura
-   Copyright (c) 2019 Chuck Atkins
- #]=======================================================================]
--
-+include (CMakePushCheckState)
- # Accept upper case variant for SQLite3_INCLUDE_DIR
- if(SQLITE3_INCLUDE_DIR)
-   if(SQLite3_INCLUDE_DIR AND NOT "${SQLite3_INCLUDE_DIR}" STREQUAL "${SQLITE3_INCLUDE_DIR}")
-@@ -47,20 +47,21 @@ endif()
- 
- if(SQLite3_INCLUDE_DIR AND SQLite3_LIBRARY)
-   set(SQLite3_FIND_QUIETLY TRUE)
--endif()
-+else()
-+  find_package(PkgConfig QUIET)
-+  if(PKG_CONFIG_FOUND)
-+      pkg_check_modules(PC_SQLITE3 QUIET sqlite3)
-+  endif()
- 
--find_package(PkgConfig QUIET)
--if(PKG_CONFIG_FOUND)
--    pkg_check_modules(PC_SQLITE3 QUIET sqlite3)
-+  find_path(SQLite3_INCLUDE_DIR
-+            NAMES  sqlite3.h
-+            HINTS ${PC_SQLITE3_INCLUDE_DIRS})
-+  find_library(SQLite3_LIBRARY
-+               NAMES sqlite3 sqlite3_i
-+               NAMES_PER_DIR
-+               HINTS ${PC_SQLITE3_LIBRARY_DIRS})
- endif()
- 
--find_path(SQLite3_INCLUDE_DIR
--          NAMES  sqlite3.h
--          HINTS ${PC_SQLITE3_INCLUDE_DIRS})
--find_library(SQLite3_LIBRARY
--             NAMES sqlite3 sqlite3_i
--             HINTS ${PC_SQLITE3_LIBRARY_DIRS})
--
- # Extract version information from the header file
- if(SQLite3_INCLUDE_DIR)
-     file(STRINGS ${SQLite3_INCLUDE_DIR}/sqlite3.h _ver_line
-@@ -72,36 +73,44 @@ if(SQLite3_INCLUDE_DIR)
- endif()
- 
- if(SQLite3_INCLUDE_DIR AND SQLite3_LIBRARY)
-+    include(CheckCSourceCompiles)
-+    include(CheckCXXSourceCompiles)
-     include(CheckSymbolExists)
-     cmake_push_check_state(RESET)
-     # check column metadata
-     set(CMAKE_REQUIRED_INCLUDES ${SQLite3_INCLUDE_DIR})
-     if( ${SQLite3_LIBRARY} MATCHES "libsqlite3.a")
--       if(PC_SQLITE3_STATIC_LDFLAGS)
--         set(CMAKE_REQUIRED_LIBRARIES ${PC_SQLITE3_STATIC_LDFLAGS})
--       else()
--         # Manually try likely additional private libraries
--         set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY})
--         check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
--         if(NOT SQLite3_HAS_OPEN)
--             unset(SQLite3_HAS_OPEN)
--             unset(SQLite3_HAS_OPEN CACHE)
--             set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lz)
--             check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
--         endif()
--         if(NOT SQLite3_HAS_OPEN)
--             unset(SQLite3_HAS_OPEN)
--             unset(SQLite3_HAS_OPEN CACHE)
--             set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lm)
--             check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
--         endif()
--         if(NOT SQLite3_HAS_OPEN)
--             unset(SQLite3_HAS_OPEN)
--             unset(SQLite3_HAS_OPEN CACHE)
--             set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lz -lm)
--             check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
--         endif()
--       endif()
-+      if(PC_SQLITE3_STATIC_LDFLAGS)
-+        set(CMAKE_REQUIRED_LIBRARIES ${PC_SQLITE3_STATIC_LDFLAGS})
-+      else()
-+        # Manually try likely additional private libraries
-+        set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY})
-+        check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
-+        if(NOT SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN CACHE)
-+            set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lz)
-+            check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
-+        endif()
-+        if(NOT SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN CACHE)
-+            set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lm)
-+            check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
-+        endif()
-+        if(NOT SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN CACHE)
-+            set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lz -lm)
-+            check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
-+        endif()
-+        if(NOT SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN)
-+            unset(SQLite3_HAS_OPEN CACHE)
-+            set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY} -lz -lm -lpthread -ldl)
-+            check_symbol_exists(sqlite3_open sqlite3.h SQLite3_HAS_OPEN)
-+        endif()
-+      endif()
-     else()
-         set(CMAKE_REQUIRED_LIBRARIES ${SQLite3_LIBRARY})
-     endif()
-@@ -166,19 +175,34 @@ find_package_handle_standard_args(SQLite3
- if(SQLite3_FOUND)
-   set(SQLite3_LIBRARIES ${SQLite3_LIBRARY})
-   set(SQLite3_INCLUDE_DIRS ${SQLite3_INCLUDE_DIR})
--  if(NOT TARGET SQLite::SQLite3)
--    add_library(SQLite::SQLite3 UNKNOWN IMPORTED)
--    set_target_properties(SQLite::SQLite3 PROPERTIES
-+  if(NOT TARGET SQLite3::SQLite3)
-+    add_library(SQLite3::SQLite3 UNKNOWN IMPORTED)
-+    set_target_properties(SQLite3::SQLite3 PROPERTIES
-                           INTERFACE_INCLUDE_DIRECTORIES "${SQLite3_INCLUDE_DIRS}"
-                           IMPORTED_LINK_INTERFACE_LANGUAGES "C"
-                           IMPORTED_LOCATION "${SQLite3_LIBRARY}")
-     if(SQLite3_HAS_COLUMN_METADATA)
--        set_property(TARGET SQLite::SQLite3 APPEND PROPERTY
-+        set_property(TARGET SQLite3::SQLite3 APPEND PROPERTY
-                      INTERFACE_COMPILE_DEFINITIONS "SQLite3_HAS_COLUMN_METADATA")
-     endif()
-     if(SQLite3_HAS_RTREE)
--        set_property(TARGET SQLite::SQLite3 APPEND PROPERTY
-+        set_property(TARGET SQLite3::SQLite3 APPEND PROPERTY
-                      INTERFACE_COMPILE_DEFINITIONS "SQLite3_HAS_RTREE")
-     endif()
-   endif()
-+
-+  # Alias SQLite3::SQLite3 to SQLite::SQLite3 since that's what PROJ will
-+  # expect (when static linking PROJ)
-+  if(NOT TARGET SQLite::SQLite3)
-+    get_target_property(IS_SQLITE3_IMPORTED SQLite3::SQLite3 IMPORTED)
-+    if(IS_SQLITE3_IMPORTED AND CMAKE_VERSION VERSION_LESS "3.18")
-+        set_target_properties(SQLite3::SQLite3 PROPERTIES IMPORTED_GLOBAL TRUE)
-+        message(DEPRECATION "If your project consumes GDAL as a subdirectory \
-+          and also uses either the SQLite3::SQLite3 or SQLite::SQLite3 target, \
-+          make sure you have your own call to find_package.\nThese targets \
-+          will no longer be available to the global CMake scope once GDAL bumps to CMake v3.18+.")
-+    endif()
-+    add_library(SQLite::SQLite3 ALIAS SQLite3::SQLite3)
-+  endif()
-+
- endif()
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Mark Brand <mabrand@mabrand.nl>
-Date: Fri, 9 Oct 2026 17:00:57 +0200
-Subject: [PATCH 7/9] add missing include
-
-
-diff --git a/ogr/ogrsf_frmts/cad/libopencad/dwg/r2000.cpp b/ogr/ogrsf_frmts/cad/libopencad/dwg/r2000.cpp
-index 1111111..2222222 100644
---- a/ogr/ogrsf_frmts/cad/libopencad/dwg/r2000.cpp
-+++ b/ogr/ogrsf_frmts/cad/libopencad/dwg/r2000.cpp
-@@ -34,6 +34,7 @@
- #include "r2000.h"
- 
- #include <cassert>
-+#include <cstdint>
- #include <cstring>
- #include <iostream>
- #include <limits>
-
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Mark Brand <mabrand@mabrand.nl>
 Date: Fri, 9 Oct 2026 16:27:56 +0200
-Subject: [PATCH 8/9] gcc15 does not like these compiler options
+Subject: [PATCH 3/5] gcc15 does not like these compiler options
 
 
-diff --git a/gdal.cmake b/gdal.cmake
+diff --git a/cmake/helpers/GdalCompilationFlags.cmake b/cmake/helpers/GdalCompilationFlags.cmake
 index 1111111..2222222 100644
---- a/gdal.cmake
-+++ b/gdal.cmake
-@@ -136,10 +136,14 @@ else ()
+--- a/cmake/helpers/GdalCompilationFlags.cmake
++++ b/cmake/helpers/GdalCompilationFlags.cmake
+@@ -91,10 +91,14 @@
    detect_and_set_c_and_cxx_warning_flag(unused-parameter)
    detect_and_set_c_warning_flag(missing-prototypes)
    detect_and_set_c_and_cxx_warning_flag(missing-declarations)
@@ -1160,7 +593,7 @@ index 1111111..2222222 100644
    detect_and_set_c_and_cxx_warning_flag(missing-include-dirs)
    check_c_compiler_flag("-Wformat -Werror=format-security -Wno-format-nonliteral" HAVE_WFLAG_FORMAT_SECURITY)
    if (HAVE_WFLAG_FORMAT_SECURITY)
-@@ -152,16 +156,16 @@ else ()
+@@ -107,16 +111,16 @@
    detect_and_set_c_and_cxx_warning_flag(no-clobbered)
    detect_and_set_c_and_cxx_warning_flag(date-time)
    detect_and_set_c_and_cxx_warning_flag(null-dereference)
@@ -1172,6 +605,8 @@ index 1111111..2222222 100644
 -  if (HAVE_WFLAG_DOCUMENTATION_AND_NO_DEPRECATED)
 -    set(GDAL_C_WARNING_FLAGS ${GDAL_C_WARNING_FLAGS} -Wdocumentation -Wno-documentation-deprecated-sync)
 -    set(GDAL_CXX_WARNING_FLAGS ${GDAL_CXX_WARNING_FLAGS} -Wdocumentation -Wno-documentation-deprecated-sync)
+-  endif ()
+-  detect_and_set_cxx_warning_flag(unused-private-field)
 +  if (NOT (CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
 +    check_c_compiler_flag("-Wdocumentation -Wno-documentation-deprecated-sync" HAVE_WFLAG_DOCUMENTATION_AND_NO_DEPRECATED)
 +    if (HAVE_WFLAG_DOCUMENTATION_AND_NO_DEPRECATED)
@@ -1179,8 +614,7 @@ index 1111111..2222222 100644
 +      set(GDAL_CXX_WARNING_FLAGS ${GDAL_CXX_WARNING_FLAGS} -Wdocumentation -Wno-documentation-deprecated-sync)
 +    endif ()
 +    detect_and_set_cxx_warning_flag(unused-private-field)
-   endif ()
--  detect_and_set_cxx_warning_flag(unused-private-field)
++  endif ()
    detect_and_set_cxx_warning_flag(non-virtual-dtor)
    detect_and_set_cxx_warning_flag(overloaded-virtual)
    detect_and_set_cxx_warning_flag(suggest-override)
@@ -1188,19 +622,116 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Mark Brand <mabrand@mabrand.nl>
 Date: Sat, 10 Oct 2026 00:26:24 +0200
-Subject: [PATCH 9/9] fix import library symbols for DLL
+Subject: [PATCH 4/5] fix import library symbols for DLL
 
 
 diff --git a/port/cpl_port.h b/port/cpl_port.h
 index 1111111..2222222 100644
 --- a/port/cpl_port.h
 +++ b/port/cpl_port.h
-@@ -312,7 +312,7 @@ typedef uintptr_t GUIntptr_t;
+@@ -283,7 +283,7 @@
  #endif
  
  #ifndef CPL_DLL
 -#if defined(_MSC_VER) && !defined(CPL_DISABLE_DLL)
-+#if (defined(_MSC_VER) || defined(__MINGW64__)) && !defined(CPL_DISABLE_DLL)
++#if (defined(_MSC_VER) || defined(__MINGW32__)) && !defined(CPL_DISABLE_DLL)
  #ifdef GDAL_COMPILATION
  #define CPL_DLL __declspec(dllexport)
  #else
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Fri, 27 Nov 2026 18:00:00 +0100
+Subject: [PATCH 5/5] fix hdf4 4.4.0 Vgetname/Vgetclass API compatibility
+
+
+diff --git a/frmts/hdf4/hdf-eos/HdfEosDef.h b/frmts/hdf4/hdf-eos/HdfEosDef.h
+index 1111111..2222222 100644
+--- a/frmts/hdf4/hdf-eos/HdfEosDef.h
++++ b/frmts/hdf4/hdf-eos/HdfEosDef.h
+@@ -205,6 +205,7 @@
+ intn EHclose(int32);
+ 
+ int32 VgetnameSafe(int32 vkey, char *vgname, size_t vgnamesize);
++int32 VgetclassSafe(int32 vkey, char *vgclass, size_t vgclasssize);
+ 
+ #ifdef __cplusplus
+ }
+
+diff --git a/frmts/hdf4/hdf-eos/helper.c b/frmts/hdf4/hdf-eos/helper.c
+index 1111111..2222222 100644
+--- a/frmts/hdf4/hdf-eos/helper.c
++++ b/frmts/hdf4/hdf-eos/helper.c
+@@ -1,8 +1,13 @@
+ #include "mfhdf.h"
++#include "hfile.h"
+ #include "HdfEosDef.h"
+ 
+ int32 VgetnameSafe(int32 vkey, char *vgname, size_t vgnamesize)
+ {
++#if defined(LIBVER_MAJOR) && (LIBVER_MAJOR > 4 || (LIBVER_MAJOR == 4 && LIBVER_MINOR >= 4))
++    size_t buf_size = vgnamesize;
++    return Vgetname(vkey, vgname, &buf_size);
++#else
+     uint16 name_len = 0;
+     if (Vgetnamelen(vkey, &name_len) != SUCCEED)
+     {
+@@ -15,4 +20,16 @@
+          return DFE_BADLEN;
+     }
+     return Vgetname(vkey, vgname);
++#endif
+ }
++
++int32 VgetclassSafe(int32 vkey, char *vgclass, size_t vgclasssize)
++{
++#if defined(LIBVER_MAJOR) && (LIBVER_MAJOR > 4 || (LIBVER_MAJOR == 4 && LIBVER_MINOR >= 4))
++    size_t buf_size = vgclasssize;
++    return Vgetclass(vkey, vgclass, &buf_size);
++#else
++    (void)vgclasssize;
++    return Vgetclass(vkey, vgclass);
++#endif
++}
+
+diff --git a/frmts/hdf4/hdf-eos/SWapi.c b/frmts/hdf4/hdf-eos/SWapi.c
+index 1111111..2222222 100644
+--- a/frmts/hdf4/hdf-eos/SWapi.c
++++ b/frmts/hdf4/hdf-eos/SWapi.c
+@@ -302,7 +302,7 @@
+ 		/* ---------------------------- */
+ 		vgid[0] = Vattach(HDFfid, vgRef, "r");
+ 		VgetnameSafe(vgid[0], name, sizeof(name));
+-		Vgetclass(vgid[0], class);
++		VgetclassSafe(vgid[0], class, sizeof(class));
+ 
+ 
+ 		/*
+
+diff --git a/frmts/hdf4/hdf-eos/GDapi.c b/frmts/hdf4/hdf-eos/GDapi.c
+index 1111111..2222222 100644
+--- a/frmts/hdf4/hdf-eos/GDapi.c
++++ b/frmts/hdf4/hdf-eos/GDapi.c
+@@ -379,7 +379,7 @@
+ 		/* ---------------------------- */
+ 		vgid[0] = Vattach(HDFfid, vgRef, "r");
+ 		VgetnameSafe(vgid[0], name, sizeof(name));
+-		Vgetclass(vgid[0], class);
++		VgetclassSafe(vgid[0], class, sizeof(class));
+ 
+ 
+ 		/*
+
+diff --git a/frmts/hdf4/hdf-eos/EHapi.c b/frmts/hdf4/hdf-eos/EHapi.c
+index 1111111..2222222 100644
+--- a/frmts/hdf4/hdf-eos/EHapi.c
++++ b/frmts/hdf4/hdf-eos/EHapi.c
+@@ -2039,7 +2039,7 @@
+ 	/* ------------------------------ */
+ 	vGrpID = Vattach(HDFfid, vgRef, "r");
+ 	VgetnameSafe(vGrpID, name, sizeof(name));
+-	Vgetclass(vGrpID, class);
++	VgetclassSafe(vGrpID, class, sizeof(class));
+ 
+ 
+ 	/* If object of desired type (SWATH, POINT, GRID) ... */
