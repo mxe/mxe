@@ -4,14 +4,13 @@ PKG             := libsbml
 $(PKG)_WEBSITE  := https://sbml.org/software/libsbml/
 $(PKG)_DESCR    := Systems Biology Markup Language library
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 5.20.5
-$(PKG)_CHECKSUM := 21c88c753a4a031f157a033de3810488b86f003e684c6ca7aa3d6e26e7e0acfc
-$(PKG)_FILE     := v$($(PKG)_VERSION).tar.gz
+$(PKG)_VERSION  := 5.21.2
+$(PKG)_CHECKSUM := 7649262405660a16161db8324ae817e3509fca072c6a06a80d6487d30f97d3be
 $(PKG)_GH_CONF  := sbmlteam/libsbml/tags,v
 $(PKG)_DEPS     := cc bzip2 zlib expat
 
 define $(PKG)_BUILD
-    cd '$(BUILD_DIR)' && '$(TARGET)-cmake' '$(SOURCE_DIR)/$(PKG)-$($(PKG)_VERSION)' \
+    cd '$(BUILD_DIR)' && '$(TARGET)-cmake' '$(SOURCE_DIR)' \
           -DLIBSBML_DEPENDENCY_DIR=$(PREFIX)/$(TARGET) \
           -DLIBSBML_SKIP_SHARED_LIBRARY=ON \
           -DCMAKE_INSTALL_PREFIX=${PREFIX}/$(TARGET) \
@@ -39,7 +38,7 @@ define $(PKG)_BUILD
 
     '$(TARGET)-g++' \
         -W -Wall -ansi -pedantic -std=c++17 \
-        '$(SOURCE_DIR)$(PKG)-$($(PKG)_VERSION)/examples/c++/fbc/fbc_example1.cpp' \
+        '$(SOURCE_DIR)/examples/c++/fbc/fbc_example1.cpp' \
         -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
         `'$(TARGET)-pkg-config' libsbml expat zlib --cflags --libs`
 endef
