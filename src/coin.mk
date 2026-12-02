@@ -1,33 +1,27 @@
 # This file is part of MXE. See LICENSE.md for licensing information.
 
 PKG             := coin
-$(PKG)_WEBSITE  := https://bitbucket.org/Coin3D/
+$(PKG)_WEBSITE  := https://github.com/coin3d/coin
 $(PKG)_DESCR    := Coin3D
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 3.1.3
-$(PKG)_CHECKSUM := 583478c581317862aa03a19f14c527c3888478a06284b9a46a0155fa5886d417
-$(PKG)_SUBDIR   := Coin-$($(PKG)_VERSION)
-$(PKG)_FILE     := Coin-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := https://bitbucket.org/Coin3D/coin/downloads/$($(PKG)_FILE)
-$(PKG)_DEPS     := cc dlfcn-win32
-
-$(PKG)_GH_CONF := coin3d/coin/tags,v
+$(PKG)_VERSION  := 4.0.10
+$(PKG)_CHECKSUM := c2317640bfa8eed50eeda7bc4d876d03e0fc17c2306a76b5fd73e8c33fa678e0
+$(PKG)_GH_CONF  := coin3d/coin/tags,v
+$(PKG)_DEPS     := cc
 
 define $(PKG)_BUILD
-    cd '$(1)' && ./configure \
-        $(MXE_CONFIGURE_OPTS) \
-        --disable-debug \
-        --disable-symbols \
-        --enable-compact \
-        --without-x \
-        COIN_STATIC=$(if $(BUILD_STATIC),true,false)
+    cd '$(BUILD_DIR)' && '$(TARGET)-cmake' '$(1)' \
+        -DCOIN_BUILD_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -DCOIN_BUILD_TESTS=OFF \
+        -DCOIN_BUILD_DOCUMENTATION=OFF \
+        -DCOIN_BUILD_EXAMPLES=OFF
+    $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
+    $(MAKE) -C '$(BUILD_DIR)' -j 1 install
 
-    # libtool misses some dependency libs and there's no lt_cv* etc. options
-    # can be removed after 3.1.3 if recent libtool et al. is used
-    $(SED) -i 's,^postdeps="-,postdeps="-ldl -lopengl32 -lgdi32 -lwinmm -,g' '$(1)/libtool'
-
-    $(MAKE) -C '$(1)' -j '$(JOBS)'
-    $(MAKE) -C '$(1)' -j 1 install
+    $(if $(BUILD_STATIC),\
+        (echo 'Libs.private: -lopengl32 -lgdi32 -lwinmm';\
+         echo 'Cflags.private: -DCOIN_NOT_DLL';\
+        ) >> '$(PREFIX)/$(TARGET)/lib/pkgconfig/Coin.pc')
 
     '$(TARGET)-g++' \
         -W -Wall -pedantic \

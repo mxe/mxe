@@ -13,8 +13,8 @@ diff --git a/CMakeLists.txt b/CMakeLists.txt
 index 1111111..2222222 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -578,7 +578,9 @@ install(TARGETS armadillo EXPORT ArmadilloLibraryDepends
-   
+@@ -653,8 +653,10 @@ endif()
+ 
  # Export the package for use from the build-tree
  # (this registers the build-tree with a global CMake-registry)
 -export(PACKAGE armadillo)

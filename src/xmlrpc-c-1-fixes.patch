@@ -114,3 +114,17 @@ index 1111111..2222222 100644
  #include <time.h>
  #include <stdlib.h>
  #include <string.h>
+--- a/advanced/lib/util/include/bool.h
++++ b/advanced/lib/util/include/bool.h
+@@ -6,8 +6,9 @@
+ */
+ 
+ #ifndef __cplusplus
+-/* At least the GNU compiler defines __bool_true_false_are_defined */
+-#ifndef __bool_true_false_are_defined
++#if (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 199901L) || defined(__bool_true_false_are_defined)
++#include <stdbool.h>
++#elif !defined(__bool_true_false_are_defined)
+ #define __bool_true_false_are_defined
+ typedef enum {
+     false = 0,

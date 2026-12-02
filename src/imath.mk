@@ -3,9 +3,9 @@
 PKG             := imath
 $(PKG)_WEBSITE  := https://github.com/AcademySoftwareFoundation/Imath
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 3.2.2
+$(PKG)_VERSION  := 3.2.3
 $(PKG)_FILE     := Imath-$($(PKG)_VERSION).tar.gz
-$(PKG)_CHECKSUM := b4275d83fb95521510e389b8d13af10298ed5bed1c8e13efd961d91b1105e462
+$(PKG)_CHECKSUM := e10c12b3f21f45bf08e09d4215d9c7691368d747beebd840de0b6fefed2df9f8
 $(PKG)_GH_CONF  := AcademySoftwareFoundation/Imath/tags,v
 $(PKG)_DEPS     := cc
 

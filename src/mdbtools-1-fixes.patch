@@ -1,0 +1,38 @@
+This file is part of MXE. See LICENSE.md for licensing information.
+
+Contains ad hoc patches for cross building.
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: MXE
+Date: Sun, 15 Nov 2026 21:50:00 +0100
+Subject: [PATCH] fix mdb_locale_t on Windows/MinGW
+
+MinGW CRT defines _locale_t in <locale.h>, not POSIX locale_t.
+
+diff --git a/configure.ac b/configure.ac
+--- a/configure.ac
++++ b/configure.ac
+@@ -86,7 +86,7 @@
+ CFLAGS="$CFLAGS -Wall"
+ LOCALE_T=locale_t
+ AS_CASE([$host],
+-        [*mingw*], [LDFLAGS="$LDFLAGS -no-undefined" CFLAGS="$CFLAGS -D_spawnv=spawnv"], [])
++        [*mingw*], [LOCALE_T=_locale_t LDFLAGS="$LDFLAGS -no-undefined" CFLAGS="$CFLAGS -D_spawnv=spawnv"], [])
+ AC_SUBST(LOCALE_T)
+ 
+ dnl See if iconv is present and wanted
+diff --git a/include/mdbtools.h.in b/include/mdbtools.h.in
+--- a/include/mdbtools.h.in
++++ b/include/mdbtools.h.in
+@@ -68,7 +68,11 @@
+ // M$VC see http://stackoverflow.com/questions/1113409/attribute-constructor-equivalent-in-vc
+ #define MDB_DEPRECATED(type, funcname) type __attribute__((deprecated)) funcname
+ 
++#if defined(_WIN32) || defined(WIN32) || defined(_WIN64) || defined(WIN64) || defined(WINDOWS)
++typedef _locale_t mdb_locale_t;
++#else
+ typedef @LOCALE_T@ mdb_locale_t;
++#endif
+ 
+ enum {
+ 	MDB_PAGE_DB = 0,

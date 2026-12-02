@@ -1,61 +1,46 @@
 # This file is part of MXE. See LICENSE.md for licensing information.
 
 PKG             := ocaml-lablgl
-$(PKG)_WEBSITE  := http://wwwfun.kurims.kyoto-u.ac.jp/soft/lsl/lablgl.html
+$(PKG)_WEBSITE  := https://github.com/garrigue/lablgl
 $(PKG)_DESCR    := lablgl
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 1.05
-$(PKG)_CHECKSUM := d8ff03e35b970d2b23a942f9e6ed65da5a6c123986bd0ecf5424a6205af34b61
-$(PKG)_SUBDIR   := lablgl-$($(PKG)_VERSION)
-$(PKG)_FILE     := lablgl-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := http://wwwfun.kurims.kyoto-u.ac.jp/soft/olabl/dist/$($(PKG)_FILE)
-$(PKG)_URL_2    := https://forge.ocamlcore.org/frs/download.php/1254/$($(PKG)_FILE)
+$(PKG)_VERSION  := 1.07
+$(PKG)_CHECKSUM := 845477ed8d5aeaad63907a9edfc1d8f8d62b932c6e37a32502926ee402a6271f
+$(PKG)_GH_CONF  := garrigue/lablgl/tags,v
 $(PKG)_DEPS     := cc gtkglarea ocaml-findlib
-
-define $(PKG)_UPDATE
-    $(WGET) -q -O- 'http://wwwfun.kurims.kyoto-u.ac.jp/soft/lsl/lablgl.html' | \
-    $(SED) -n 's,.*lablgl-\([^>]*\)\.tar.*,\1,ip' | \
-    head -1
-endef
 
 define $(PKG)_BUILD
     (echo 'CAMLC = $(TARGET)-ocamlc'; \
      echo 'CAMLOPT = $(TARGET)-ocamlopt'; \
      echo 'BINDIR = $(PREFIX)/$(TARGET)/bin'; \
-     echo '#XINCLUDES = -I$(PREFIX)/$(TARGET)/X11R6/include'; \
-     echo '#XLIBS = -lXext -lXmu -lX11'; \
-     echo '#TKINCLUDES = -I(PREFIX)/$(TARGET)/include'; \
-     echo 'GLINCLUDES = -DHAS_GLEXT_H -DGL_GLEXT_PROTOTYPES -DGLU_VERSION_1_3'; \
+     echo 'GLINCLUDES = -DHAS_GLEXT_H -DGL_GLEXT_PROTOTYPES -DGLU_VERSION_1_3 -I$(PREFIX)/$(TARGET)/include'; \
      echo 'GLLIBS = -lglu32 -lopengl32'; \
-     echo 'GLUTLIBS = $(shell $(PREFIX)/bin/$(TARGET)-pkg-config --libs glut)'; \
      echo 'RANLIB = $(TARGET)-ranlib'; \
      echo 'TOOLCHAIN = unix'; \
      echo 'XB ='; \
      echo 'XE ='; \
      echo 'XS ='; \
-     echo '# NB: The next two lines have a space after them.'; \
      echo 'MKLIB = $(TARGET)-ar rcs '; \
-     echo 'MKDLL = $(TARGET)-ocamlmklib -o '; \
+     echo 'MKDLL = $(TARGET)-ocamlmklib -ocamlc $(TARGET)-ocamlc -ocamlopt $(TARGET)-ocamlopt -o '; \
      echo 'LIBDIR = $(PREFIX)/$(TARGET)/lib/ocaml'; \
      echo 'DLLDIR = $(PREFIX)/$(TARGET)/lib/ocaml/stublibs'; \
      echo 'INSTALLDIR = $(PREFIX)/$(TARGET)/lib/ocaml/lablGL'; \
-     echo '#TOGLDIR=Togl'; \
-     echo '#COPTS = $RPM_OPT_FLAGS'; \
      echo 'OCAMLDLL ='; \
-     echo 'LIBRARIAN = $(TARGET)-ocamlmklib'; \
-     echo 'VAR2DEF=$(TARGET)-ocamlrun $$(SRCDIR)/var2def'; \
-     echo 'VAR2SWITCH=$(TARGET)-ocamlrun $$(SRCDIR)/var2switch') \
-     > $(1)/Makefile.config
-    cd '$(1)' && $(SED) -i 's/ocamlc/$(TARGET)-ocamlc/g' src/Makefile
-    cd '$(1)' && $(SED) -i 's/camlp4o/$(TARGET)-camlp4o/g' src/Makefile
+     echo 'LIBRARIAN = $(TARGET)-ocamlmklib -ocamlc $(TARGET)-ocamlc -ocamlopt $(TARGET)-ocamlopt'; \
+     echo 'VAR2DEF = $(1)/src/var2def'; \
+     echo 'VAR2SWITCH = $(1)/src/var2switch') \
+     > '$(1)/Makefile.config'
+    '$(PREFIX)/$(TARGET)/bin/ocaml-native/ocamlc' -w -3 '$(1)/src/var2def.ml' -o '$(1)/src/var2def'
+    '$(PREFIX)/$(TARGET)/bin/ocaml-native/ocamlc' -w -3 '$(1)/src/var2switch.ml' -o '$(1)/src/var2switch'
+    $(SED) -i 's,\$$(OCAMLFIND) \$$(COMPILER) .*,,' '$(1)/src/Makefile'
+    $(SED) -i 's,\$$(OCAMLFIND) \$$(LINKER) .*,true,' '$(1)/src/Makefile'
+    PATH='$(PREFIX)/$(TARGET)/bin/ocaml-native:$(PATH)' \
     $(MAKE) -C '$(1)' -j 1 lib libopt install
     (echo 'version="$($(PKG)_VERSION)"'; \
      echo 'directory="+lablGL"'; \
      echo 'archive(byte) = "lablgl.cma"'; \
      echo 'archive(native) = "lablgl.cmxa"') \
-     > $(PREFIX)/$(TARGET)/lib/ocaml/lablGL/META
+     > '$(PREFIX)/$(TARGET)/lib/ocaml/lablGL/META'
 endef
 
-$(PKG)_BUILD_x86_64-w64-mingw32 =
-
-$(PKG)_BUILD_SHARED =
+$(PKG)_BUILD_i686-w64-mingw32 =

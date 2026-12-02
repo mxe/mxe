@@ -4,8 +4,8 @@ PKG             := pcl
 $(PKG)_WEBSITE  := http://www.pointclouds.org/
 $(PKG)_DESCR    := PCL (Point Cloud Library)
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 1.9.1
-$(PKG)_CHECKSUM := 0add34d53cd27f8c468a59b8e931a636ad3174b60581c0387abb98a9fc9cddb6
+$(PKG)_VERSION  := 1.15.1
+$(PKG)_CHECKSUM := e1d862c7b6bd27a45884a825a2e509bfcbd4561307d5bfe17ce5c8a3d94a6c29
 $(PKG)_GH_CONF  := PointCloudLibrary/pcl/tags,pcl-
 $(PKG)_DEPS     := cc boost eigen flann vtk
 
@@ -16,13 +16,13 @@ $(PKG)_DEPS     := cc boost eigen flann vtk
 # that PCL wants to use.
 
 define $(PKG)_BUILD
-    find '$(SOURCE_DIR)' -type f -name CMakeLists.txt -exec $(SED) -i -e 's/Rpcrt4/rpcrt4/g' {} \;
     cd '$(BUILD_DIR)' && \
-        CXXFLAGS="-D__FLOAT_H -DFLT_MAX=__FLT_MAX__ -DFLT_MIN=__FLT_MIN__ -DDBL_MAX=__DBL_MAX__ -DDBL_MIN=__DBL_MIN__ -DDBL_EPSILON=__DBL_EPSILON__" \
+        CXXFLAGS="-D__FLOAT_H -DFLT_MAX=__FLT_MAX__ -DFLT_MIN=__FLT_MIN__ -DDBL_MAX=__DBL_MAX__ -DDBL_MIN=__DBL_MIN__ -DDBL_EPSILON=__DBL_EPSILON__ -Wa,-mbig-obj" \
         '$(TARGET)-cmake' '$(SOURCE_DIR)' \
         -DCMAKE_RELEASE_POSTFIX='' \
         -DBoost_THREADAPI=win32 \
         -DPCL_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -DPCL_BUILD_WITH_BOOST_DYNAMIC_LINKING_WIN32=$(CMAKE_SHARED_BOOL) \
         -DBUILD_TESTS=OFF \
         -DBUILD_apps=OFF \
         -DBUILD_examples=OFF \

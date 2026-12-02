@@ -4,30 +4,35 @@ PKG             := hdf-eos2
 $(PKG)_WEBSITE  := https://hdfeos.org/software/library.php
 $(PKG)_DESCR    := HDF-EOS2
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 20v1.00
-$(PKG)_CHECKSUM := cb0f900d2732ab01e51284d6c9e90d0e852d61bba9bce3b43af0430ab5414903
-$(PKG)_SUBDIR   := hdfeos
-$(PKG)_FILE     := HDF-EOS2.$($(PKG)_VERSION).tar.Z
-$(PKG)_URL      := https://observer.gsfc.nasa.gov/ftp/edhs/hdfeos/latest_release/$($(PKG)_FILE)
+$(PKG)_VERSION  := 3.0
+$(PKG)_CHECKSUM := 3a5564b4d69b541139ff7dfdad948696cf31d9d1a6ea8af290c91a4c0ee37188
+$(PKG)_SUBDIR   := hdf-eos2-$($(PKG)_VERSION)
+$(PKG)_FILE     := hdf-eos2-$($(PKG)_VERSION)-src.tar.gz
+$(PKG)_URL      := https://git.earthdata.nasa.gov/projects/DAS/repos/hdfeos/raw/$($(PKG)_FILE)?at=refs%2Fheads%2FHDFEOS2_$($(PKG)_VERSION)
 $(PKG)_DEPS     := cc hdf4
 
 define $(PKG)_UPDATE
-    echo 'TODO: write update script for hdf-eos2.' >&2;
-    echo $(hdf-eos2_VERSION)
+    git ls-remote --heads 'https://git.earthdata.nasa.gov/scm/das/hdfeos.git' | \
+    $(SED) -n 's,.*refs/heads/HDFEOS2_\([0-9.]*\)$$,\1,p' | \
+    $(SORT) -V | \
+    tail -1
 endef
 
-define $(PKG)_BUILD_DISABLED
+define $(PKG)_BUILD
     # gctp is also present in hdf-eos5 and some headers are also
     # duplicated, so install to sub-directories
     cd '$(SOURCE_DIR)' && chmod -R ugo+w .
-    cd '$(SOURCE_DIR)' && autoconf
+    cd '$(SOURCE_DIR)' && autoreconf -fi
     cd '$(BUILD_DIR)' && '$(SOURCE_DIR)/configure' \
         $(MXE_CONFIGURE_OPTS) \
         --includedir='$(PREFIX)/$(TARGET)/include/$(PKG)' \
         --libdir='$(PREFIX)/$(TARGET)/lib/$(PKG)' \
         --enable-install-include \
+        --with-szlib=no \
         ac_cv_func_malloc_0_nonnull=yes \
-        ac_cv_func_realloc_0_nonnull=yes
+        ac_cv_func_realloc_0_nonnull=yes \
+        CFLAGS="-std=gnu17 -O2" \
+        LIBS="-lws2_32 -lwsock32"
 
     $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install
@@ -37,7 +42,7 @@ define $(PKG)_BUILD_DISABLED
         '$(TEST_FILE)' -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
         -I'$(PREFIX)/$(TARGET)/include/$(PKG)' \
         -L'$(PREFIX)/$(TARGET)/lib/$(PKG)' \
-        -lhdfeos -lmfhdf -ldf -lz -ljpeg -lportablexdr -lws2_32
+        -lhdfeos -lGctp `'$(TARGET)-pkg-config' mfhdf --cflags --libs`
 endef
 
 $(PKG)_BUILD_SHARED =

@@ -1,85 +1,47 @@
 # This file is part of MXE. See LICENSE.md for licensing information.
 
 PKG             := suitesparse
-$(PKG)_WEBSITE  := http://faculty.cse.tamu.edu/davis/suitesparse.html
+$(PKG)_WEBSITE  := https://github.com/DrTimothyAldenDavis/SuiteSparse
 $(PKG)_DESCR    := SuiteSparse
-$(PKG)_VERSION  := 4.5.6
-$(PKG)_CHECKSUM := de5fb496bdc029e55955e05d918a1862a177805fbbd5b957e8b5ce6632f6c77e
+$(PKG)_IGNORE   :=
+$(PKG)_VERSION  := 7.14.1
+$(PKG)_CHECKSUM := 81e560e1f74546df139edb765b3f5bc865866da23062312ffe8fd821063c8397
 $(PKG)_GH_CONF  := DrTimothyAldenDavis/SuiteSparse/tags,v
-$(PKG)_SUBDIR   := SuiteSparse
+$(PKG)_SUBDIR   := SuiteSparse-$($(PKG)_VERSION)
 $(PKG)_FILE     := SuiteSparse-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := http://faculty.cse.tamu.edu/davis/SuiteSparse/$($(PKG)_FILE)
-$(PKG)_URL_2    := https://distfiles.macports.org/SuiteSparse/$($(PKG)_FILE)
-$(PKG)_DEPS     := cc intel-tbb metis openblas
+$(PKG)_URL      := https://github.com/DrTimothyAldenDavis/SuiteSparse/archive/refs/tags/v$($(PKG)_VERSION).tar.gz
+$(PKG)_DEPS     := cc openblas
 
-$(PKG)_MAKE_OPTS = \
-    UNAME=Windows \
-    AR='$(TARGET)-ar' \
-    CC='$(TARGET)-gcc' \
-    CXX='$(TARGET)-g++' \
-    F77='$(TARGET)-gfortran' \
-    RANLIB='$(TARGET)-ranlib' \
-    BLAS="`'$(TARGET)-pkg-config' --libs openblas`" \
-    LAPACK="`'$(TARGET)-pkg-config' --libs openblas`" \
-    MY_METIS_LIB="`'$(TARGET)-pkg-config' --libs metis`" \
-    TBB="`'$(TARGET)-pkg-config' --libs intel-tbb`" \
-    SPQR_CONFIG="-DHAVE_TBB"
+define $(PKG)_BUILD
+    cd '$(BUILD_DIR)' && $(TARGET)-cmake '$(SOURCE_DIR)' \
+        -DBUILD_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -DBUILD_STATIC_LIBS=$(if $(BUILD_SHARED),OFF,ON) \
+        -DSUITESPARSE_ENABLE_PROJECTS="suitesparse_config;amd;btf;camd;ccolamd;colamd;cholmod;cxsparse;ldl;klu;umfpack;paru;rbio;spqr" \
+        -DSUITESPARSE_USE_CUDA=OFF \
+        -DSUITESPARSE_USE_FORTRAN=OFF \
+        -DBLA_VENDOR=OpenBLAS \
+        -DBLAS_LIBRARIES='$(PREFIX)/$(TARGET)/lib/libopenblas$(if $(BUILD_SHARED),.dll.a,.a)' \
+        -DBLAS_INCLUDE_DIRS='$(PREFIX)/$(TARGET)/include/openblas' \
+        -DLAPACK_LIBRARIES='$(PREFIX)/$(TARGET)/lib/libopenblas$(if $(BUILD_SHARED),.dll.a,.a)' \
+        -DLAPACK_INCLUDE_DIRS='$(PREFIX)/$(TARGET)/include/openblas' \
+        -DBUILD_TESTING=OFF
+    $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
+    $(MAKE) -C '$(BUILD_DIR)' -j 1 install
 
-define $(PKG)_PC_TEST
-    # create pkg-config file for includes and base deps
-    $(INSTALL) -d '$(PREFIX)/$(TARGET)/lib/pkgconfig'
-    (echo 'Name: suitesparseconfig'; \
-     echo 'Version: $($(PKG)_VERSION)'; \
-     echo 'Description: SuiteSparse includes and deps'; \
-     echo 'Requires: intel-tbb openblas metis'; \
-     echo 'Libs: -lsuitesparseconfig'; \
-     echo 'Cflags: -I"$(PREFIX)/$(TARGET)/include/suitesparse"'; \
-    ) > '$(PREFIX)/$(TARGET)/lib/pkgconfig/suitesparseconfig.pc'
+    # compatibility copy for suitesparseconfig.pc
+    cp '$(PREFIX)/$(TARGET)/lib/pkgconfig/SuiteSparse_config.pc' \
+       '$(PREFIX)/$(TARGET)/lib/pkgconfig/suitesparseconfig.pc' || true
 
+    # compile test
     '$(TARGET)-g++' \
         -W -Wall \
         '$(SOURCE_DIR)/SPQR/Demo/qrdemo.cpp' \
         -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
-        -lspqr -lcholmod -lcolamd -lccolamd -lcamd -lamd \
-        `'$(TARGET)-pkg-config' suitesparseconfig --cflags --libs `
+        `'$(TARGET)-pkg-config' SPQR CHOLMOD openblas --cflags --libs` \
+        -fopenmp
 
     # batch file to run test program
     cp '$(SOURCE_DIR)/SPQR/Matrix/a2.mtx' '$(PREFIX)/$(TARGET)/bin/test-$(PKG)-matrix.txt'
     (printf 'test-$(PKG).exe < test-$(PKG)-matrix.txt\r\n'; \
     ) > '$(PREFIX)/$(TARGET)/bin/test-$(PKG).bat'
-endef
-
-define $(PKG)_BUILD_STATIC
-    # build libraries
-    $(MAKE) -C '$(SOURCE_DIR)' -j '$(JOBS)' \
-        $($(PKG)_MAKE_OPTS) \
-        static
-
-    # install library files
-    $(INSTALL) -d '$(PREFIX)/$(TARGET)/lib'
-    find '$(SOURCE_DIR)' -name 'lib*.a' \
-        -exec $(INSTALL) -m644 {} '$(PREFIX)/$(TARGET)/lib/' \;
-
-    # install headers
-    $(MAKE) -C '$(SOURCE_DIR)' -j 1 install \
-        $($(PKG)_MAKE_OPTS) \
-        INSTALL_INCLUDE='$(PREFIX)/$(TARGET)/include/suitesparse'
-
-    # pc and test
-    $($(PKG)_PC_TEST)
-endef
-
-define $(PKG)_BUILD_SHARED
-    # build and install libraries and headers
-    $(MAKE) -C '$(SOURCE_DIR)' -j '$(JOBS)' \
-        $($(PKG)_MAKE_OPTS) \
-        library
-    $(MAKE) -C '$(SOURCE_DIR)' -j 1 install \
-        $($(PKG)_MAKE_OPTS) \
-        INSTALL_INCLUDE='$(PREFIX)/$(TARGET)/include/suitesparse' \
-        INSTALL_LIB='$(PREFIX)/$(TARGET)/lib' \
-        INSTALL_SO='$(PREFIX)/$(TARGET)/bin'
-
-    # pc and test
-    $($(PKG)_PC_TEST)
 endef

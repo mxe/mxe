@@ -1,0 +1,27 @@
+This file is part of MXE. See LICENSE.md for licensing information.
+
+Contains ad hoc patches for cross building.
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Mon, 16 Nov 2026 16:30:00 +0100
+Subject: [PATCH 1/1] fix Qt 5.15 compatibility
+
+1. QZipReader::fileInfoList() returns QVector in Qt 5.15+.
+2. Missing #include <QDataStream> in xlsxcolor.cpp.
+
+diff --git a/src/xlsx/xlsxcolor.cpp b/src/xlsx/xlsxcolor.cpp
+--- a/src/xlsx/xlsxcolor.cpp
++++ b/src/xlsx/xlsxcolor.cpp
+@@ -7,2 +7,3 @@
+ #include <QDebug>
++#include <QDataStream>
+ 
+diff --git a/src/xlsx/xlsxzipreader.cpp b/src/xlsx/xlsxzipreader.cpp
+--- a/src/xlsx/xlsxzipreader.cpp
++++ b/src/xlsx/xlsxzipreader.cpp
+@@ -51,3 +51,3 @@
+ {
+-    QList<QZipReader::FileInfo> allFiles = m_reader->fileInfoList();
++    const auto allFiles = m_reader->fileInfoList();
+     foreach (const QZipReader::FileInfo &fi, allFiles) {

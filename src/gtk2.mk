@@ -4,8 +4,8 @@ PKG             := gtk2
 $(PKG)_WEBSITE  := https://gtk.org/
 $(PKG)_DESCR    := GTK+
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 2.24.29
-$(PKG)_CHECKSUM := 0741c59600d3d810a223866453dc2bbb18ce4723828681ba24aa6519c37631b8
+$(PKG)_VERSION  := 2.24.33
+$(PKG)_CHECKSUM := ac2ac757f5942d318a311a54b0c80b5ef295f299c2a73c632f6bfb1ff49cc6da
 $(PKG)_SUBDIR   := gtk+-$($(PKG)_VERSION)
 $(PKG)_FILE     := gtk+-$($(PKG)_VERSION).tar.xz
 $(PKG)_URL      := https://download.gnome.org/sources/gtk+/$(call SHORT_PKG_VERSION,$(PKG))/$($(PKG)_FILE)
@@ -23,6 +23,14 @@ define $(PKG)_UPDATE
 endef
 
 define $(PKG)_BUILD
+    $(if $(BUILD_STATIC), \
+        $(SED) -i 's|extern __declspec(dllexport)|extern|g; s|extern __declspec(dllimport)|extern|g' \
+            '$(SOURCE_DIR)/gdk/gdktypes.h' \
+            '$(SOURCE_DIR)/gtk/gtkdebug.h' \
+            '$(SOURCE_DIR)/gtk/gtkmain.h' \
+            '$(SOURCE_DIR)/gtk/gtktexttypes.h' && \
+        $(SED) -i 's|@GTK_EXTRA_LIBS@|@GTK_DEP_LIBS@ -lwinspool -lcomctl32 -lcomdlg32|' \
+            '$(SOURCE_DIR)/gtk+-2.0.pc.in')
     cd '$(BUILD_DIR)' && '$(SOURCE_DIR)/configure' \
         $(MXE_CONFIGURE_OPTS) \
         --enable-explicit-deps \
@@ -47,5 +55,3 @@ define $(PKG)_BUILD
         '$(TEST_FILE)' -o '$(PREFIX)/$(TARGET)/bin/test-gtk2.exe' \
         `'$(TARGET)-pkg-config' gtk+-2.0 gmodule-2.0 --cflags --libs`
 endef
-
-$(PKG)_BUILD_SHARED =

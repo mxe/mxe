@@ -26,3 +26,21 @@ index 1111111..2222222 100644
  else
  
  export_symbols = -export-symbols-regex "^[^_].*"
+diff --git a/glade/Makefile.in b/glade/Makefile.in
+index 1111111..2222222 100644
+--- a/glade/Makefile.in
++++ b/glade/Makefile.in
+@@ -568,9 +568,9 @@ uninstall-local: uninstall-libtool-import-lib
+ 
+ 
+ @OS_WIN32_TRUE@install-libtool-import-lib:
+-@OS_WIN32_TRUE@	$(INSTALL) .libs/libglade-2.0.dll.a $(DESTDIR)$(libdir)
++@OS_WIN32_TRUE@	test ! -f .libs/libglade-2.0.dll.a || $(INSTALL) .libs/libglade-2.0.dll.a $(DESTDIR)$(libdir)
+ 
+ @OS_WIN32_TRUE@uninstall-libtool-import-lib:
+-@OS_WIN32_TRUE@	-rm $(DESTDIR)$(libdir)/libglade-2.0.dll.a
++@OS_WIN32_TRUE@#	-rm $(DESTDIR)$(libdir)/libglade-2.0.dll.a
+ 
+ @OS_WIN32_FALSE@install-libtool-import-lib:
+-- 
+2.43.0

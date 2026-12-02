@@ -1,39 +1,52 @@
 # This file is part of MXE. See LICENSE.md for licensing information.
 
 PKG             := ocaml-lablgtk2
-$(PKG)_WEBSITE  := https://forge.ocamlcore.org/
+$(PKG)_WEBSITE  := https://github.com/garrigue/lablgtk
 $(PKG)_DESCR    := lablgtk2
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 2.16.0
-$(PKG)_CHECKSUM := a0ea9752eb257dadcfc2914408fff339d4c34357802f02c63329dd41b777de2f
+$(PKG)_VERSION  := 2.18.14
+$(PKG)_CHECKSUM := b3b746d4aa8a2bf7d63b1eca9f5319aac0c1888c5c54cf0581f8d895fd78c277
 $(PKG)_SUBDIR   := lablgtk-$($(PKG)_VERSION)
 $(PKG)_FILE     := lablgtk-$($(PKG)_VERSION).tar.gz
-$(PKG)_URL      := https://forge.ocamlcore.org/frs/download.php/979/$($(PKG)_FILE)
-$(PKG)_DEPS     := cc gtk2 gtkglarea gtksourceview libglade ocaml-findlib ocaml-lablgl
+$(PKG)_URL      := https://github.com/garrigue/lablgtk/archive/refs/tags/$($(PKG)_VERSION).tar.gz
+$(PKG)_DEPS     := cc gtk2 gtkglarea gtksourceview libglade ocaml-camlp-streams ocaml-findlib ocaml-lablgl
 
-define $(PKG)_UPDATE
-    $(call MXE_GET_GH_TAGS, garrigue/lablgtk) | \
-    grep '^2\.' | \
-    $(SORT) -V | \
-    tail -1
-endef
+$(PKG)_GH_CONF := garrigue/lablgtk/tags,,,^3
 
 define $(PKG)_BUILD
-    cd '$(1)' && autoreconf -fi -I'$(PREFIX)/$(TARGET)/share/aclocal'
-    cd '$(1)' && ./configure \
-        --host $(TARGET) \
-        --build "`config.guess`" \
-        --prefix $(PREFIX)/$(TARGET)
-    $(MAKE) -C '$(1)/src' -j 1 lablgtkopt
-    $(MAKE) -C '$(1)/src' -j 1 install
+    cd '$(1)' && PATH='$(PREFIX)/$(TARGET)/bin/ocaml-native:$(PATH)' ./configure \
+        --host='$(TARGET)' \
+        --build='$(BUILD)' \
+        --prefix='$(PREFIX)/$(TARGET)' \
+        --disable-gtktest \
+        CC='$(TARGET)-gcc' \
+        PKG_CONFIG='$(PREFIX)/bin/$(TARGET)-pkg-config' \
+        CAMLC='$(TARGET)-ocamlc' \
+        CAMLOPT='$(TARGET)-ocamlopt' \
+        OCAMLCDOTOPT='$(TARGET)-ocamlc' \
+        OCAMLOPTDOTOPT='$(TARGET)-ocamlopt' \
+        OCAMLFIND='$(TARGET)-ocamlfind' \
+        OCAMLDEP='$(TARGET)-ocamldep' \
+        OCAMLMKLIB='$(TARGET)-ocamlmklib' \
+        OCAMLMKTOP='$(TARGET)-ocamlmktop'
+    $(SED) -i 's,CAMLWIN32=no,CAMLWIN32=yes,' '$(1)/config.make'
+    $(SED) -i 's,EXE=,EXE=.exe,' '$(1)/config.make'
+    $(SED) -i 's,XS=.so,XS=.dll,' '$(1)/config.make'
+    $(SED) -i 's,FINDLIBDIR=,FINDLIBDIR=$(PREFIX)/$(TARGET)/lib/ocaml,' '$(1)/config.make'
+    $(SED) -i 's,-Wl\,-luuid,-luuid,g; /LIBS/s,-pthread,-lpthread,g' '$(1)/config.make'
+    $(SED) -i 's,\$$(LINKER) \$$(STREAMSLINK) -o \$$@ \$$<,$(PREFIX)/$(TARGET)/bin/ocaml-native/ocamlc \$$(STREAMSLINK) -o \$$@ \$$<,' '$(1)/src/Makefile'
+    PATH='$(PREFIX)/$(TARGET)/bin/ocaml-native:$(PATH)' \
+    $(MAKE) -C '$(1)/src' -j 1 build.ml lablgtkopt
+    rm -rf '$(PREFIX)/$(TARGET)/lib/ocaml/lablgtk2'
+    cd '$(1)/src' && '$(TARGET)-ocamlfind' install lablgtk2 ../META \
+        `find . -maxdepth 1 -name '*.cmxa' -o -name '*.cma' -o -name '*.cmxs' -o -name '*.a' -o -name '*.o' -o -name '*.cmi' -o -name '*.cmx' -o -name '*.mli' -o -name '*.h'`
 
     # test
+    cp '$(TEST_FILE)' '$(1)/test-$(PKG).ml'
     '$(TARGET)-ocamlfind' opt -linkpkg \
         -package lablgtk2.gl \
         -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
-        < '$(TEST_FILE)'
+        '$(1)/test-$(PKG).ml'
 endef
 
-$(PKG)_BUILD_x86_64-w64-mingw32 =
-
-$(PKG)_BUILD_SHARED =
+$(PKG)_BUILD_i686-w64-mingw32 =

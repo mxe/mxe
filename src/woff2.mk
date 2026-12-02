@@ -10,6 +10,7 @@ $(PKG)_DEPS     := cc brotli
 
 define $(PKG)_BUILD
     cd '$(BUILD_DIR)' && '$(TARGET)-cmake' \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
         -DBROTLIDEC_LIBRARIES:STRING="`$(TARGET)-pkg-config --libs libbrotlidec`" \
         -DBROTLIENC_LIBRARIES:STRING="`$(TARGET)-pkg-config --libs libbrotlienc`" \
         -DGEN_PKG_VERSION=ON \

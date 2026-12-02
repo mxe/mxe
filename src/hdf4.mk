@@ -4,42 +4,29 @@ PKG             := hdf4
 $(PKG)_WEBSITE  := https://www.hdfgroup.org/hdf4/
 $(PKG)_DESCR    := HDF4
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 4.2.10
-$(PKG)_CHECKSUM := 44e9c7f5bdd463c4a01738f44ad4f0ee9c68e3f0cb9872eca160e3fddc8b994c
-$(PKG)_SUBDIR   := hdf-$($(PKG)_VERSION)
-$(PKG)_FILE     := hdf-$($(PKG)_VERSION).tar.bz2
-$(PKG)_URL      := https://support.hdfgroup.org/ftp/HDF/releases/HDF$($(PKG)_VERSION)/src/$($(PKG)_FILE)
-$(PKG)_DEPS     := cc jpeg portablexdr zlib
-
-define $(PKG)_UPDATE
-    git ls-remote --tags 'https://github.com/HDFGroup/hdf4.git' | \
-    $(SED) -n 's,.*refs/tags/hdf\([0-9]\+\.[0-9.]\+\)$$,\1,p' | \
-    $(SORT) -V | \
-    tail -1
-endef
+$(PKG)_VERSION  := 4.4.0
+$(PKG)_CHECKSUM := ba0a299eb66a959d0499c0497d6c2e37e2149d7fc05d7bf4ba60eeba3b95ac33
+$(PKG)_GH_CONF  := HDFGroup/hdf4/tags,hdf,,alpha\|beta\|rc\|hdf-
+$(PKG)_DEPS     := cc jpeg zlib
 
 define $(PKG)_BUILD
-    cd '$(1)' && $(LIBTOOLIZE) --force
-    cd '$(1)' && autoreconf --install
-    cd '$(1)' && ./configure \
-    $(MXE_CONFIGURE_OPTS) \
-        --disable-fortran \
-        --disable-netcdf \
-        AR='$(TARGET)-ar' \
-        LIBS="-lportablexdr -lws2_32" \
-        $(if $(BUILD_SHARED), \
-            CPPFLAGS="-std=gnu89 -DH4_F77_FUNC\(name,NAME\)=NAME -DH4_BUILT_AS_DYNAMIC_LIB=1 -DBIG_LONGS", \
-            CPPFLAGS="-std=gnu89 -DH4_F77_FUNC\(name,NAME\)=NAME -DH4_BUILT_AS_STATIC_LIB=1")
-    $(MAKE) -C '$(1)'/mfhdf/xdr -j '$(JOBS)' \
-        LDFLAGS=-no-undefined
+    cd '$(BUILD_DIR)' && $(TARGET)-cmake '$(SOURCE_DIR)' \
+        -DBUILD_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -DBUILD_STATIC_LIBS=$(CMAKE_STATIC_BOOL) \
+        -DHDF4_ONLY_SHARED_LIBS=$(CMAKE_SHARED_BOOL) \
+        -DBUILD_TESTING=OFF \
+        -DHDF4_BUILD_EXAMPLES=OFF \
+        -DHDF4_BUILD_FORTRAN=OFF \
+        -DHDF4_BUILD_JAVA=OFF \
+        -DHDF4_BUILD_TOOLS=OFF \
+        -DHDF4_USE_ZLIB_STATIC=$(CMAKE_STATIC_BOOL) \
+        -DHDF4_INSTALL_DATA_DIR='share/hdf4' \
+        -DHDF4_INSTALL_CMAKE_DIR='lib/cmake'
 
-    $(MAKE) -C '$(1)'/hdf/src -j '$(JOBS)' \
-        LDFLAGS=-no-undefined
-    $(MAKE) -C '$(1)'/hdf/src -j 1 install
+    $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
+    $(MAKE) -C '$(BUILD_DIR)' -j 1 install
 
-    $(MAKE) -C '$(1)'/mfhdf/libsrc -j '$(JOBS)' \
-        LDFLAGS="-no-undefined -ldf"
-    $(MAKE) -C '$(1)'/mfhdf/libsrc -j 1 install
+    $(if $(BUILD_SHARED),rm -f '$(PREFIX)/$(TARGET)/lib/libdf.dll' && ln -sf 'libhdf.dll.a' '$(PREFIX)/$(TARGET)/lib/libdf.dll.a')
 
     # create pkg-config file
     $(INSTALL) -d '$(PREFIX)/$(TARGET)/lib/pkgconfig'
@@ -47,15 +34,20 @@ define $(PKG)_BUILD
      echo 'Version: $($(PKG)_VERSION)'; \
      echo 'Description: $($(PKG)_DESCR)'; \
      echo 'Requires.private: libjpeg zlib'; \
-     echo 'Libs: -ldf'; \
+     echo 'Libs: -lhdf'; \
+     $(if $(BUILD_SHARED),echo 'Cflags: -DH4_BUILT_AS_DYNAMIC_LIB';) \
     ) > '$(PREFIX)/$(TARGET)/lib/pkgconfig/df.pc'
-    $(INSTALL) -d '$(PREFIX)/$(TARGET)/lib/pkgconfig'
     (echo 'Name: $(PKG)'; \
      echo 'Version: $($(PKG)_VERSION)'; \
      echo 'Description: $($(PKG)_DESCR)'; \
      echo 'Requires.private: df'; \
      echo 'Libs: -lmfhdf'; \
-     echo 'Libs.private: -lportablexdr -lws2_32'; \
+     echo 'Libs.private: -lws2_32'; \
+     $(if $(BUILD_SHARED),echo 'Cflags: -DH4_BUILT_AS_DYNAMIC_LIB';) \
     ) > '$(PREFIX)/$(TARGET)/lib/pkgconfig/mfhdf.pc'
 
+    '$(TARGET)-gcc' \
+        -W -Wall -Werror \
+        '$(SOURCE_DIR)/HDF4Examples/C/SD/h4ex_SD_create_sds.c' -o '$(PREFIX)/$(TARGET)/bin/test-$(PKG).exe' \
+        `'$(TARGET)-pkg-config' mfhdf --cflags --libs`
 endef
