@@ -3,8 +3,8 @@
 PKG             := gst-plugins-ugly
 $(PKG)_WEBSITE  := https://gstreamer.freedesktop.org/modules/gst-plugins-ugly.html
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 1.28.6
-$(PKG)_CHECKSUM := ee279da13a740fd7f060d631a673223fa3bcc8c33d350c8d0264bd332a24ecd8
+$(PKG)_VERSION  := 1.28.9
+$(PKG)_CHECKSUM := 550a52536962186f5488e06b5c08f31ae0f18400aee32a3385156d31cb4b1189
 $(PKG)_SUBDIR   := $(PKG)-$($(PKG)_VERSION)
 $(PKG)_FILE     := $(PKG)-$($(PKG)_VERSION).tar.xz
 $(PKG)_URL      := https://gstreamer.freedesktop.org/src/$(PKG)/$($(PKG)_FILE)
