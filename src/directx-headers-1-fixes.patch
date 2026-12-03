@@ -1,0 +1,28 @@
+This file is part of MXE. See LICENSE.md for licensing information.
+
+Contains ad hoc patches for cross building.
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Daeho Ro <40587651+daeho-ro@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 21:30:29 +0900
+Subject: [PATCH 1/1] Fix MinGW build of CD3DX12FeatureSupport::InitInternal
+
+https://github.com/microsoft/DirectX-Headers/pull/306
+
+diff --git a/include/directx/d3dx12_check_feature_support.h b/include/directx/d3dx12_check_feature_support.h
+index 1111111..2222222 100644
+--- a/include/directx/d3dx12_check_feature_support.h
++++ b/include/directx/d3dx12_check_feature_support.h
+@@ -543,7 +543,12 @@ inline HRESULT CD3DX12FeatureSupport::InitInternal(ID3D12Device* pDevice, UINT S
+                 return m_hStatus;
+             }
+ 
++#if defined(_MSC_VER) || !defined(_WIN32)
+             const UINT runtimeSDKVersion = pConfiguration->GetDesc().SDKVersion;
++#else
++            D3D12_DEVICE_CONFIGURATION_DESC tmpDesc;
++            const UINT runtimeSDKVersion = pConfiguration->GetDesc(&tmpDesc)->SDKVersion;
++#endif
+             pConfiguration->Release();
+             if (m_SDKVersion > runtimeSDKVersion)
+             {
