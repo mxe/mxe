@@ -605,6 +605,7 @@
     "zip": {"version": "3.0", "website": "https://infozip.sourceforge.io/Zip.html", "description": "Info-ZIP"},
     "zlib": {"version": "1.4", "website": "https://zlib.net/", "description": ""},
     "zstd": {"version": "1.6.0", "website": "https://github.com/facebook/zstd", "description": "Zstandard is a fast lossless compression algorithm"},
+    "zxing-cpp": {"version": "2.3.0", "website": "https://github.com/zxing-cpp/zxing-cpp", "description": "ZXing-C++, a barcode and QR code reading and writing library"},
     "zziplib": {"version": "0.13.69", "website": "https://github.com/gdraheim/zziplib", "description": "ZZIPlib"},
     "": null
 }
