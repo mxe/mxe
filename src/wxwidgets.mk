@@ -9,6 +9,7 @@ $(PKG)_CHECKSUM := 815c16cafa4fcbfcf25c5c0a3418309c62257b8a3b6f91d85a1367a134f98
 $(PKG)_GH_CONF  := wxWidgets/wxWidgets/releases/latest,v,,,,.tar.bz2
 $(PKG)_DEPS     := cc expat jpeg libiconv libpng sdl tiff zlib
 
+
 define $(PKG)_BUILD
     cd '$(BUILD_DIR)' && '$(SOURCE_DIR)/configure' \
         $(MXE_CONFIGURE_OPTS) \
