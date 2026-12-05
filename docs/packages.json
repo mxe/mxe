@@ -342,7 +342,7 @@
     "meson-wrapper": {"version": "1", "website": "", "description": ""},
     "metis": {"version": "5.1.0", "website": "http://glaros.dtc.umn.edu/gkhome/metis/metis/overview", "description": "metis"},
     "mingw-w64": {"version": "14.0.0", "website": "https://mingw-w64.sourceforge.io/", "description": "MinGW-w64 Runtime"},
-    "miniupnpc": {"version": "2.0", "website": "http://miniupnp.free.fr/", "description": ""},
+    "miniupnpc": {"version": "2.3.5", "website": "http://miniupnp.free.fr/", "description": ""},
     "minizip": {"version": "4.2.2", "website": "https://www.winimage.com/zLibDll/minizip.html", "description": ""},
     "mman-win32": {"version": "780b16c", "website": "https://code.google.com/p/mman-win32/", "description": "MMA-Win32"},
     "mpc": {"version": "1.3.1", "website": "http://www.multiprecision.org/", "description": "GNU MPC"},
