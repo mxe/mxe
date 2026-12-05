@@ -88,8 +88,7 @@ diff --git a/cmake/FindPostgreSQL.cmake b/cmake/FindPostgreSQL.cmake
 index 1111111..2222222 100644
 --- a/cmake/FindPostgreSQL.cmake
 +++ b/cmake/FindPostgreSQL.cmake
-@@ -93,6 +93,17 @@
- # ----------------------------------------------------------------------------
+@@ -94,6 +94,17 @@ is set regardless of the presence of the ``Server`` component in find_package ca
  
  if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.20")
    include("${CMAKE_ROOT}/Modules/FindPostgreSQL.cmake")
@@ -106,4 +105,4 @@ index 1111111..2222222 100644
 +  endif()
    return()
  endif()
-
+ 

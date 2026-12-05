@@ -3,9 +3,9 @@
 PKG             := llvm
 $(PKG)_WEBSITE  := https://llvm.org/
 $(PKG)_DESCR    := Compiler infrastructure and toolchain libraries used for building compilers and JIT-based systems.
-$(PKG)_VERSION  := 23.1.3
+$(PKG)_VERSION  := 23.1.7
 $(PKG)_IGNORE   :=
-$(PKG)_CHECKSUM := 791b560dee8f65fdf7b19ad5db0b4ac627467824d8b687957d8a437b806103f0
+$(PKG)_CHECKSUM := c1ae583704cd0dbe66cc4face8b5ce4c1a0e2424cc019812cea5c2fb739ccea2
 $(PKG)_GH_CONF  := llvm/llvm-project/tags,llvmorg-
 $(PKG)_DEPS     := cc curl icu4c isl libxml2 pkgconf protobuf zlib zstd
 

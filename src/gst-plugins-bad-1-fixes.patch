@@ -50,7 +50,7 @@ diff --git a/sys/hip/gsthipmemorycopy.cpp b/sys/hip/gsthipmemorycopy.cpp
 index 1111111..2222222 100644
 --- a/sys/hip/gsthipmemorycopy.cpp
 +++ b/sys/hip/gsthipmemorycopy.cpp
-@@ -596,6 +596,9 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
+@@ -597,6 +597,9 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
      return;
  
    auto mem = gst_buffer_peek_memory (buffer, 0);
@@ -60,7 +60,7 @@ index 1111111..2222222 100644
    if (priv->in_type == MemoryType::CUDA) {
      if (!gst_is_cuda_memory (mem)) {
        GST_WARNING_OBJECT (self, "Input memory is not cuda");
-@@ -632,6 +635,7 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
+@@ -633,6 +636,7 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
        gst_clear_object (&old_dev);
        need_reconfigure = true;
      }
@@ -68,7 +68,7 @@ index 1111111..2222222 100644
    } else if (priv->in_type == MemoryType::HIP) {
      if (!gst_is_hip_memory (mem)) {
        GST_WARNING_OBJECT (self, "Input memory is not hip");
-@@ -652,12 +656,12 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
+@@ -653,12 +657,12 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
        }
  
  
@@ -82,7 +82,7 @@ index 1111111..2222222 100644
        priv->target_id = new_dev_id;
        priv->target_vendor = GST_HIP_VENDOR_NVIDIA;
        priv->search_type = DeviceSearchType::DEVICE_ID;
-@@ -668,6 +672,7 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
+@@ -669,6 +673,7 @@ gst_hip_memory_copy_before_transform (GstBaseTransform * trans,
          GST_WARNING_OBJECT (self, "Couldn't get cuda context");
          priv->transfer_type = TransferType::SYSTEM;
        }

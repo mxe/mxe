@@ -14,7 +14,7 @@ diff --git a/OpenEXR/IlmImf/ImfTiledMisc.h b/OpenEXR/IlmImf/ImfTiledMisc.h
 index 1111111..2222222 100644
 --- a/OpenEXR/IlmImf/ImfTiledMisc.h
 +++ b/OpenEXR/IlmImf/ImfTiledMisc.h
-@@ -44,6 +44,7 @@
+@@ -48,6 +48,7 @@
  
  #include <stdio.h>
  #include <vector>

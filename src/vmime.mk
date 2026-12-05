@@ -4,8 +4,8 @@ PKG             := vmime
 $(PKG)_WEBSITE  := https://www.vmime.org/
 $(PKG)_DESCR    := VMime
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 6a2ec5b
-$(PKG)_CHECKSUM := 624a35b2cc46614e76ccc32a1556f97d1fba3041b249e8806d0f6420195a4081
+$(PKG)_VERSION  := 92629bd
+$(PKG)_CHECKSUM := eba6738ca3dab341c608c9b94c4b21fad19f2bb7567b15d725dcc4c8a731532b
 $(PKG)_GH_CONF  := kisli/vmime/branches/master
 $(PKG)_DEPS     := cc gnutls libgsasl libiconv pthreads zlib
 
@@ -32,8 +32,7 @@ define $(PKG)_BUILD
     $(SED) -i 's,^\(Libs.private:.* \)$(PREFIX)/$(TARGET)/lib/libiconv\.a,\1-liconv,g' '$(PREFIX)/$(TARGET)/lib/pkgconfig/vmime.pc'
     $(if $(BUILD_STATIC),$(SED) -i 's/^\(Cflags:.* \)/\1 -DVMIME_STATIC /g' '$(PREFIX)/$(TARGET)/lib/pkgconfig/vmime.pc')
 
-    $(SED) -i 's/posix/windows/g;' '$(SOURCE_DIR)/examples/example6.cpp'
-    $(TARGET)-g++ -s -std=c++0x -o '$(PREFIX)/$(TARGET)/bin/test-vmime.exe' \
+    $(TARGET)-g++ -s -o '$(PREFIX)/$(TARGET)/bin/test-vmime.exe' \
         '$(SOURCE_DIR)/examples/example6.cpp' \
         `'$(TARGET)-pkg-config' vmime --cflags --libs`
 endef
