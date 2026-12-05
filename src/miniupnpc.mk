@@ -13,7 +13,8 @@ define $(PKG)_BUILD
     cd '$(BUILD_DIR)' && $(TARGET)-cmake '$(SOURCE_DIR)/miniupnpc' \
         -DUPNPC_BUILD_STATIC=$(CMAKE_STATIC_BOOL) \
         -DUPNPC_BUILD_SHARED=$(CMAKE_SHARED_BOOL) \
-        -DUPNPC_BUILD_TESTS=OFF
+        -DUPNPC_BUILD_TESTS=OFF \
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install
 endef
