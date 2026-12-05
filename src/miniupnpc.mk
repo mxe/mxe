@@ -3,8 +3,8 @@
 PKG             := miniupnpc
 $(PKG)_WEBSITE  := http://miniupnp.free.fr/
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 2.0
-$(PKG)_CHECKSUM := 253a0ea5fe8f17d9f79f8758e1b6415d6a560e58bf3e9b5dbe714413dc908446
+$(PKG)_VERSION  := 2.3.5
+$(PKG)_CHECKSUM := 62858cfe25077481f53c54de51006f0e4eeb4528ddc81396d5fd37d5b664c9e2
 $(PKG)_GH_CONF  := miniupnp/miniupnp/tags,miniupnpc_,,,_
 $(PKG)_DEPS     := cc
 
@@ -13,8 +13,7 @@ define $(PKG)_BUILD
     cd '$(BUILD_DIR)' && $(TARGET)-cmake '$(SOURCE_DIR)/miniupnpc' \
         -DUPNPC_BUILD_STATIC=$(CMAKE_STATIC_BOOL) \
         -DUPNPC_BUILD_SHARED=$(CMAKE_SHARED_BOOL) \
-        -DUPNPC_BUILD_TESTS=OFF \
-        -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+        -DUPNPC_BUILD_TESTS=OFF
     $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install
 endef
