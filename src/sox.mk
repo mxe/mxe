@@ -57,7 +57,7 @@ define $(PKG)_BUILD
         --without-sndio \
         --without-sunaudio \
         CFLAGS='-std=c89' \
-        LIBS='-lshlwapi -lgnurx'
+        LIBS="`'$(TARGET)-pkg-config' --libs libmpg123` -lshlwapi -lgnurx"
 
     $(MAKE) -C '$(1)' -j '$(JOBS)' bin_PROGRAMS= EXTRA_PROGRAMS=
     $(MAKE) -C '$(1)' -j 1 install
