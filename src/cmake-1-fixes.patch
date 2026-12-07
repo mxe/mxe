@@ -74,3 +74,42 @@ index 1111111..2222222 100644
    std::string found;
    // Try to find the newest VS installed on the computer and
    // use that as a default if -G is not specified
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Mon, 7 Dec 2026 14:16:30 +0100
+Subject: [PATCH 4/4] cmlibarchive: only probe libcharset when libiconv is used and localcharset.h is present
+
+On glibc hosts where MXE has built $(BUILD)~libiconv in the host prefix,
+FIND_LIBRARY(LIBICONV_PATH ...) and FIND_LIBRARY(LIBCHARSET_PATH ...) find
+host libcharset.a even though glibc libc already provides iconv (HAVE_LIBICONV
+is unset), while CHECK_INCLUDE_FILES(localcharset.h) searches only
+ICONV_INCLUDE_DIR (/usr/include) and leaves HAVE_LOCALCHARSET_H unset.
+CHECK_FUNCTION_EXISTS_GLIBC(locale_charset ...) still succeeds, causing
+archive_string.c to call undeclared locale_charset() -> int return truncation
+and SIGSEGV on x86_64 during cmake -E tar / FetchContent.
+
+diff --git a/Utilities/cmlibarchive/CMakeLists.txt b/Utilities/cmlibarchive/CMakeLists.txt
+index 1111111..2222222 100644
+--- a/Utilities/cmlibarchive/CMakeLists.txt
++++ b/Utilities/cmlibarchive/CMakeLists.txt
+@@ -1196,7 +1196,7 @@ IF(ENABLE_ICONV)
+   #
+   # Find locale_charset() for libiconv.
+   #
+-  IF(LIBICONV_PATH)
++  IF(HAVE_LIBICONV AND LIBICONV_PATH)
+     SET(CMAKE_REQUIRED_DEFINITIONS)
+     SET(CMAKE_REQUIRED_INCLUDES ${ICONV_INCLUDE_DIR})
+     SET(CMAKE_REQUIRED_LIBRARIES)
+@@ -1220,7 +1220,9 @@ IF(ENABLE_ICONV)
+               "Have function locale_charset")
+         ENDIF(WITHOUT_LIBCHARSET_STATIC OR LIBCHARSET_STATIC)
+       ELSE(WIN32 AND NOT CYGWIN)
+-        CHECK_FUNCTION_EXISTS_GLIBC(locale_charset HAVE_LOCALE_CHARSET)
++        IF(HAVE_LOCALCHARSET_H)
++          CHECK_FUNCTION_EXISTS_GLIBC(locale_charset HAVE_LOCALE_CHARSET)
++        ENDIF(HAVE_LOCALCHARSET_H)
+       ENDIF(WIN32 AND NOT CYGWIN)
+       IF(HAVE_LOCALE_CHARSET)
+         LIST(APPEND ADDITIONAL_LIBS ${LIBCHARSET_PATH})
