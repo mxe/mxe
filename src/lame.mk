@@ -3,8 +3,8 @@
 PKG             := lame
 $(PKG)_WEBSITE  := https://lame.sourceforge.io/
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 4.0
-$(PKG)_CHECKSUM := 3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb
+$(PKG)_VERSION  := 4.1
+$(PKG)_CHECKSUM := 9e429838b6f7d222c1c8b13aba22adf51a3dbb5e85ef835a1a9dc3d17967bb11
 $(PKG)_SUBDIR   := $(PKG)-$($(PKG)_VERSION)
 $(PKG)_FILE     := $(PKG)-$($(PKG)_VERSION).tar.gz
 $(PKG)_URL      := https://$(SOURCEFORGE_MIRROR)/project/$(PKG)/$(PKG)/$(call SHORT_PKG_VERSION,$(PKG))/$($(PKG)_FILE)
