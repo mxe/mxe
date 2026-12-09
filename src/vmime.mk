@@ -4,8 +4,8 @@ PKG             := vmime
 $(PKG)_WEBSITE  := https://www.vmime.org/
 $(PKG)_DESCR    := VMime
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 35dde35
-$(PKG)_CHECKSUM := 5b66fca3c702a4ad972063fb245f6a8f38d89ca2db9a1bd32d196e0a555b954b
+$(PKG)_VERSION  := 38cde12
+$(PKG)_CHECKSUM := 9ec0c8d0284ae1155f2a98426c4120055127326df8a74d09058274532b12020d
 $(PKG)_GH_CONF  := kisli/vmime/branches/master
 $(PKG)_DEPS     := cc gnutls libgsasl libiconv pthreads zlib
 
