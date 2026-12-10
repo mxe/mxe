@@ -4,8 +4,8 @@ PKG             := wt
 $(PKG)_WEBSITE  := https://www.webtoolkit.eu/
 $(PKG)_DESCR    := Wt
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 4.15.0
-$(PKG)_CHECKSUM := 8bdd3c5bbb271c058af930588e0de90e5ce0c6292cc4c9b9d6b8cf034177e8f0
+$(PKG)_VERSION  := 4.15.1
+$(PKG)_CHECKSUM := 6992ad8e6db24f853b79f690b30d721a81cd989e5bff167d72d2d6252fb6438d
 $(PKG)_GH_CONF  := emweb/wt/tags
 $(PKG)_DEPS     := cc boost graphicsmagick libharu openssl pango postgresql sqlite
 
