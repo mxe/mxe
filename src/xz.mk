@@ -4,8 +4,8 @@ PKG             := xz
 $(PKG)_WEBSITE  := https://tukaani.org/xz/
 $(PKG)_DESCR    := XZ
 $(PKG)_IGNORE   :=
-$(PKG)_VERSION  := 5.8.4
-$(PKG)_CHECKSUM := 0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9
+$(PKG)_VERSION  := 5.8.5
+$(PKG)_CHECKSUM := 7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789
 $(PKG)_GH_CONF  := tukaani-project/xz/releases,v
 $(PKG)_DEPS     := cc
 
