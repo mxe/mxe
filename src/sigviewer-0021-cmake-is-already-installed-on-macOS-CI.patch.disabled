@@ -1,0 +1,25 @@
+From 77101b1081342aba5faa4be4d8371a32afeebaa3 Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Tue, 24 Mar 2026 14:22:21 +0100
+Subject: [PATCH 21/23] cmake is already installed on macOS CI
+
+---
+ .github/workflows/build-macos.yml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/.github/workflows/build-macos.yml b/.github/workflows/build-macos.yml
+index 0764c12..86edf3e 100644
+--- a/.github/workflows/build-macos.yml
++++ b/.github/workflows/build-macos.yml
+@@ -26,7 +26,7 @@ jobs:
+         env:
+           HOMEBREW_NO_AUTO_UPDATE: "1"
+           HOMEBREW_NO_INSTALL_CLEANUP: "1"
+-        run: brew install qt cmake
++        run: brew install qt
+ 
+       - name: Build dependencies
+         run: cmake -P external/build_deps.cmake
+-- 
+2.47.3
+

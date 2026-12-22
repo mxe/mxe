@@ -1,0 +1,34 @@
+From f6bc5e857939ea90b421a6226028bd9ac9b7a4e7 Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Fri, 5 Jun 2020 09:26:40 +0200
+Subject: [PATCH 05/23] Add missing argument
+
+---
+ src/gui_impl/commands/save_gui_command.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/gui_impl/commands/save_gui_command.cpp b/src/gui_impl/commands/save_gui_command.cpp
+index 4d337e8..87e5aa9 100644
+--- a/src/gui_impl/commands/save_gui_command.cpp
++++ b/src/gui_impl/commands/save_gui_command.cpp
+@@ -299,7 +299,7 @@ void SaveGuiCommand::exportEventsToCSV ()
+ 
+         for (unsigned int i = 0; i < event_manager_pt->getNumberOfEvents(); i++)
+         {
+-            auto evt = event_manager_pt->getEvent();
++            auto evt = event_manager_pt->getEvent(i);
+             if (evt != NULL) {
+                 row tmp = {
+                     evt->getPosition(),
+@@ -350,7 +350,7 @@ void SaveGuiCommand::evaluateEnabledness ()
+         no_gdf_file_open = !(applicationContext()->getCurrentFileContext()->getFileName().endsWith("gdf"));
+         file_changed = (getFileState () == FILE_STATE_CHANGED);
+         has_events = applicationContext()->getCurrentFileContext()->getEventManager()->getNumberOfEvents() > 0;
+-      
++
+         if (applicationContext()->getCurrentFileContext()->getFileName().endsWith("xdf"))
+             no_gdf_file_open = false;//Disabled because currently XDF to GDF conversion doesn't work
+     }
+-- 
+2.47.3
+

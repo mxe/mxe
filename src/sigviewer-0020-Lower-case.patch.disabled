@@ -1,0 +1,39 @@
+From 5b66b86ce397b90525d18fe9b72a976dc3f191a5 Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Tue, 24 Mar 2026 14:16:44 +0100
+Subject: [PATCH 20/23] Lower case
+
+---
+ .github/workflows/build-linux.yml | 2 +-
+ .github/workflows/build-macos.yml | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/.github/workflows/build-linux.yml b/.github/workflows/build-linux.yml
+index 68b1bc5..12097dc 100644
+--- a/.github/workflows/build-linux.yml
++++ b/.github/workflows/build-linux.yml
+@@ -19,7 +19,7 @@ jobs:
+             runner: ubuntu-24.04
+             platform_id: linux-x86_64
+ 
+-          - name: ARM64
++          - name: arm64
+             runner: ubuntu-24.04-arm
+             platform_id: linux-aarch64
+ 
+diff --git a/.github/workflows/build-macos.yml b/.github/workflows/build-macos.yml
+index c01fbbc..0764c12 100644
+--- a/.github/workflows/build-macos.yml
++++ b/.github/workflows/build-macos.yml
+@@ -8,7 +8,7 @@ on:
+ 
+ jobs:
+   build:
+-    name: ARM64
++    name: arm64
+     runs-on: macos-15
+ 
+     steps:
+-- 
+2.47.3
+

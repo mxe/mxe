@@ -1,0 +1,33 @@
+From fbdc950f575c190799e19ce3ac175a3731e8607f Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Tue, 24 Mar 2026 14:50:00 +0100
+Subject: [PATCH 23/23] Fix path
+
+---
+ .github/workflows/release.yml | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index cf6547d..1af6933 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -45,9 +45,14 @@ jobs:
+             -exec cp {} release-assets/sigviewer-${VERSION}-windows-x86_64.exe \;
+ 
+           # Library archives — preserve external/lib and external/include structure
++          # upload-artifact strips the common 'external/' prefix, so we recreate it
+           for platform in linux-x86_64 linux-aarch64 macos-arm64 windows-x86_64; do
+-            (cd artifacts/libxdf-${platform} && zip -r ../../../release-assets/libxdf-${VERSION}-${platform}.zip external)
+-            (cd artifacts/libbiosig-${platform} && zip -r ../../../release-assets/libbiosig-${VERSION}-${platform}.zip external)
++            mkdir -p staging/external
++            cp -r artifacts/libxdf-${platform}/. staging/external/
++            (cd staging && zip -r ../release-assets/libxdf-${VERSION}-${platform}.zip external)
++            cp -r artifacts/libbiosig-${platform}/. staging/external/
++            (cd staging && zip -r ../release-assets/libbiosig-${VERSION}-${platform}.zip external)
++            rm -rf staging
+           done
+ 
+       - name: Create GitHub release
+-- 
+2.47.3
+

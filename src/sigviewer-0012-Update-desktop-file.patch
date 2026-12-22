@@ -1,0 +1,26 @@
+From 7969775bf7fc5c137cb72ba5a5bec90ab3fb8ba9 Mon Sep 17 00:00:00 2001
+From: Aleksei Nikiforov <darktemplar@basealt.ru>
+Date: Mon, 16 Aug 2021 16:56:28 +0300
+Subject: [PATCH 12/23] Update desktop file
+
+---
+ deploy/debian/sigviewer.desktop | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/deploy/debian/sigviewer.desktop b/deploy/debian/sigviewer.desktop
+index 83b85ce..a93221c 100644
+--- a/deploy/debian/sigviewer.desktop
++++ b/deploy/debian/sigviewer.desktop
+@@ -2,7 +2,7 @@
+ Name=SigViewer
+ Version=1.0
+ Comment=SigViewer is a viewing application for biosignals
+-Exec=/usr/bin/sigviewer
+-Icon=sigviewer128.png
++Exec=sigviewer
++Icon=sigviewer128
+ Type=Application
+ Categories=Science
+-- 
+2.47.3
+

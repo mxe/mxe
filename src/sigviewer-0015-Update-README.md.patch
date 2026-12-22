@@ -1,0 +1,25 @@
+From 9c591ae44f028c3f6565a9a832e1f32c77de448f Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Wed, 2 Feb 2022 07:28:06 +0100
+Subject: [PATCH 15/23] Update README.md
+
+---
+ README.md | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/README.md b/README.md
+index 9ca2e58..866dece 100755
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,7 @@ Download
+ 
+ Screenshots
+ -----------
+-![screenshot-1](https://github.com/cbrnr/sigviewer/raw/master/screenshot-1.png)
++![screenshot-1](https://github.com/cbrnr/sigviewer/raw/main/screenshot-1.png)
+ 
+ Building SigViewer
+ ------------------
+-- 
+2.47.3
+

@@ -1,0 +1,36 @@
+From 7303ba9d0c26b7a2e8c201c4f9337a27949dd54b Mon Sep 17 00:00:00 2001
+From: Alois SCHLOEGL <alois.schloegl@ist.ac.at>
+Date: Sat, 3 Oct 2020 19:00:32 +0200
+Subject: [PATCH 09/23] fix channel number in event import
+
+---
+ src/gui_impl/commands/open_file_gui_command.cpp | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/src/gui_impl/commands/open_file_gui_command.cpp b/src/gui_impl/commands/open_file_gui_command.cpp
+index 8888693..d7ed693 100644
+--- a/src/gui_impl/commands/open_file_gui_command.cpp
++++ b/src/gui_impl/commands/open_file_gui_command.cpp
+@@ -236,15 +236,17 @@ void OpenFileGuiCommand::importEvents ()
+                 }
+             }
+ 
++            /* biosig uses a 1-based channel index, and 0 refers to all channels,
++               sigviewer uses a 0-based indexing, and -1 indicates all channels */
+             //boundary check & error handling
+             if (pos > event_manager->getMaxEventPosition()
+                     || pos + dur > event_manager->getMaxEventPosition()
+-                    || chn >= numberChannels
++                    || chn > numberChannels
+                     || !types.count(typ))
+                 continue;
+ 
+             QSharedPointer<SignalEvent> event = QSharedPointer<SignalEvent>(new SignalEvent(pos,
+-                    typ, sampleRate, chn, dur));
++                    typ, sampleRate, -1, chn-1, dur));
+ 
+             events << event;
+         }
+-- 
+2.47.3
+

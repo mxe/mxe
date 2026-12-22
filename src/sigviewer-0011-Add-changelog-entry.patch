@@ -1,0 +1,23 @@
+From 4ec61dabb9945b8a60d653edae0462b95b884065 Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Wed, 18 Nov 2020 13:49:40 +0100
+Subject: [PATCH 11/23] Add changelog entry
+
+---
+ changelog.txt | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/changelog.txt b/changelog.txt
+index 3ddfa74..6718999 100644
+--- a/changelog.txt
++++ b/changelog.txt
+@@ -1,5 +1,6 @@
+ Version X.X.X
+ (B) Fix crash when exporting events to CSV
++(B) Fix evt import when sampling rates differ
+ 
+ Version 0.6.4
+ (+) Re-enable import/export event from/to EVT
+-- 
+2.47.3
+

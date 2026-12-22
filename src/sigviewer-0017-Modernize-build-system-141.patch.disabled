@@ -1,0 +1,2627 @@
+From 1d98754aa293bff7572cf52231652c7b61d2cb09 Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Tue, 24 Mar 2026 12:50:10 +0100
+Subject: [PATCH 17/23] Modernize build system (#141)
+
+* Build in ./build/ directory
+
+* Add Russian translations
+
+* Switch to CMake
+
+* Fix warnings
+
+* Move download_deps to root
+
+* Move download_deps.cmake to external
+
+* Build deps and add GHA
+
+* Update macOS
+
+* Fix trigger
+
+* Fix deps
+
+* Build on Qt < 6.5
+
+* Remove non-existing package
+
+* Revert to macOS-15 (rate limits)
+
+* Fail fast
+
+* Update actions
+
+* Remove brew upgrade
+
+* Cache Homebrew
+
+* Disable parallel build
+
+* Update cache action
+
+* Upload entire app bundle
+
+* Use ditto
+
+* Run macdeployqt
+
+* Sign .app bundle
+
+* Add notarization
+
+* Push to trigger actions
+
+* Fix syntax
+
+* Add Windows
+
+* Try Windows fix
+
+* Add MSYS2 caching
+
+* Enable GNU_SOURCE
+
+* Pass _GNU_SOURCE directly to make
+
+* Patch win32/getline.c
+
+* Try again
+
+* Again
+
+* Another fix
+
+* Fix linker errors
+
+* Move deps
+
+* Copy libs into final Windows build
+
+* Fix Windows?
+
+* Fix more
+
+* Tweak macOS naming
+
+* Update README.md
+
+* Remove unneeded files
+
+* Minor wording
+
+* Fix macOS bundle order
+
+* Split into platform workflows
+
+* Names
+
+* Update translation process
+
+* Fix size mismatch
+
+* Add changelog entry
+---
+ .github/workflows/linux.yml                   |  73 ++++
+ .github/workflows/macos.yml                   | 106 +++++
+ .github/workflows/windows.yml                 |  95 +++++
+ .gitignore                                    |  19 +-
+ CMakeLists.txt                                | 365 ++++++++++++++++++
+ README.md                                     | 182 ++++++---
+ changelog.txt                                 |   2 +
+ create-src.sh                                 |  17 -
+ deploy/windows/README.md                      |  11 -
+ deploy/windows/config/config.xml              |  11 -
+ deploy/windows/config/sigviewer128.png        | Bin 13638 -> 0 bytes
+ .../meta/installscript.qs                     |  17 -
+ .../org.sigviewer.sigviewer/meta/package.xml  |   9 -
+ deploy/windows/sigviewer-windows.iss          |  36 ++
+ external/build_deps.cmake                     | 260 +++++++++++++
+ sigviewer.pro                                 |  81 ----
+ src/base/base.pri                             |  19 -
+ src/commands/commands.pri                     |   7 -
+ src/editing_commands/editing_commands.pri     |  15 -
+ src/file_handling/channel_manager.cpp         |   6 +-
+ src/file_handling/file_handling.pri           |  16 -
+ src/file_handling_impl/biosig_writer.cpp      |   2 +-
+ src/file_handling_impl/event_manager_impl.cpp |   6 +-
+ .../event_table_file_reader.cpp               |   4 +-
+ src/file_handling_impl/evt_writer.cpp         |   2 +-
+ src/file_handling_impl/file_handling_impl.pri |  20 -
+ .../gdf/gdf_file_signal_writer.cpp            |   6 +-
+ src/gui/color_manager.cpp                     |   8 +-
+ src/gui/gui.pri                               |  22 --
+ src/gui/gui_action_command.cpp                |   5 +-
+ src/gui_impl/commands/commands.pri            |  25 --
+ src/gui_impl/commands/save_gui_command.cpp    |   4 +-
+ .../signal_processing_gui_command.cpp         |   4 +-
+ src/gui_impl/commands/zoom_gui_command.cpp    |   6 +-
+ .../dialogs/channel_selection_dialog.cpp      |   2 +-
+ src/gui_impl/dialogs/dialogs.pri              |  23 --
+ .../dialogs/event_time_selection_dialog.cpp   |   4 +-
+ .../dialogs/event_types_selection_dialog.cpp  |   8 +-
+ src/gui_impl/event_table/event_table.pri      |  11 -
+ src/gui_impl/gui_helper_functions.cpp         |   4 +-
+ src/gui_impl/gui_impl.pri                     |  23 --
+ .../signal_browser/event_creation_widget.cpp  |   2 +-
+ .../signal_browser/event_editing_widget.cpp   |   2 +-
+ .../signal_browser/signal_browser.pri         |  33 --
+ .../signal_browser/signal_browser_model_4.cpp |   2 +-
+ .../signal_browser/signal_graphics_item.cpp   |   2 +-
+ src/main.cpp                                  |   2 +-
+ src/signal_processing/signal_processing.pri   |   5 -
+ src/tests/file_handling_tests.cpp             |   4 +-
+ src/tests/tests.pri                           |  25 --
+ src/translations/sigviewer_en.ts              |   2 +-
+ update_translations.sh                        |   5 -
+ 52 files changed, 1110 insertions(+), 510 deletions(-)
+ create mode 100644 .github/workflows/linux.yml
+ create mode 100644 .github/workflows/macos.yml
+ create mode 100644 .github/workflows/windows.yml
+ create mode 100644 CMakeLists.txt
+ delete mode 100755 create-src.sh
+ delete mode 100644 deploy/windows/README.md
+ delete mode 100755 deploy/windows/config/config.xml
+ delete mode 100755 deploy/windows/config/sigviewer128.png
+ delete mode 100755 deploy/windows/packages/org.sigviewer.sigviewer/meta/installscript.qs
+ delete mode 100755 deploy/windows/packages/org.sigviewer.sigviewer/meta/package.xml
+ create mode 100644 deploy/windows/sigviewer-windows.iss
+ create mode 100644 external/build_deps.cmake
+ delete mode 100644 sigviewer.pro
+ delete mode 100644 src/base/base.pri
+ delete mode 100644 src/commands/commands.pri
+ delete mode 100644 src/editing_commands/editing_commands.pri
+ delete mode 100644 src/file_handling/file_handling.pri
+ delete mode 100644 src/file_handling_impl/file_handling_impl.pri
+ delete mode 100644 src/gui/gui.pri
+ delete mode 100644 src/gui_impl/commands/commands.pri
+ delete mode 100644 src/gui_impl/dialogs/dialogs.pri
+ delete mode 100644 src/gui_impl/event_table/event_table.pri
+ delete mode 100644 src/gui_impl/gui_impl.pri
+ delete mode 100644 src/gui_impl/signal_browser/signal_browser.pri
+ delete mode 100644 src/signal_processing/signal_processing.pri
+ delete mode 100644 src/tests/tests.pri
+ delete mode 100755 update_translations.sh
+
+diff --git a/.github/workflows/linux.yml b/.github/workflows/linux.yml
+new file mode 100644
+index 0000000..45c5c10
+--- /dev/null
++++ b/.github/workflows/linux.yml
+@@ -0,0 +1,73 @@
++name: Linux
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++
++jobs:
++  build:
++    name: ${{ matrix.name }}
++    runs-on: ${{ matrix.runner }}
++
++    strategy:
++      fail-fast: true
++      matrix:
++        include:
++          - name: x86-64
++            runner: ubuntu-24.04
++            platform_id: linux-x86_64
++
++          - name: ARM64
++            runner: ubuntu-24.04-arm
++            platform_id: linux-aarch64
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v6
++
++      - name: Install dependencies
++        run: |
++          sudo apt update -qq
++          sudo apt install -y \
++            cmake \
++            build-essential \
++            qt6-base-dev \
++            qt6-tools-dev
++
++      - name: Build dependencies
++        run: cmake -P external/build_deps.cmake
++
++      - name: Configure
++        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
++
++      - name: Build
++        run: cmake --build build
++
++      - name: Upload libxdf artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: libxdf-${{ matrix.platform_id }}
++          path: |
++            external/lib/libxdf.a
++            external/include/xdf.h
++
++      - name: Upload libbiosig artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: libbiosig-${{ matrix.platform_id }}
++          path: |
++            external/lib/libbiosig.a
++            external/include/biosig.h
++            external/include/biosig-dev.h
++            external/include/biosig-network.h
++            external/include/biosig2.h
++            external/include/gdftime.h
++            external/include/mdc_ecg_codes.h
++            external/include/physicalunits.h
++
++      - name: Upload SigViewer artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: sigviewer-${{ matrix.platform_id }}
++          path: build/sigviewer
+diff --git a/.github/workflows/macos.yml b/.github/workflows/macos.yml
+new file mode 100644
+index 0000000..3855e3c
+--- /dev/null
++++ b/.github/workflows/macos.yml
+@@ -0,0 +1,106 @@
++name: macOS
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++
++jobs:
++  build:
++    name: ARM64
++    runs-on: macos-15
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v6
++
++      - name: Cache Homebrew downloads
++        uses: actions/cache@v5
++        with:
++          path: ~/Library/Caches/Homebrew
++          key: brew-qt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/workflows/macos.yml') }}
++          restore-keys: brew-qt-${{ runner.os }}-${{ runner.arch }}-
++
++      - name: Install dependencies
++        env:
++          HOMEBREW_NO_AUTO_UPDATE: "1"
++          HOMEBREW_NO_INSTALL_CLEANUP: "1"
++        run: brew install qt cmake
++
++      - name: Build dependencies
++        run: cmake -P external/build_deps.cmake
++
++      - name: Configure
++        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
++
++      - name: Build
++        run: cmake --build build
++
++      - name: Upload libxdf artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: libxdf-macos-arm64
++          path: |
++            external/lib/libxdf.a
++            external/include/xdf.h
++
++      - name: Upload libbiosig artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: libbiosig-macos-arm64
++          path: |
++            external/lib/libbiosig.a
++            external/include/biosig.h
++            external/include/biosig-dev.h
++            external/include/biosig-network.h
++            external/include/biosig2.h
++            external/include/gdftime.h
++            external/include/mdc_ecg_codes.h
++            external/include/physicalunits.h
++
++      - name: Extract version
++        run: |
++          VERSION=$(sed -n 's/.*VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -1)
++          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
++
++      - name: Deploy Qt frameworks
++        run: $(brew --prefix qt)/bin/macdeployqt build/SigViewer.app
++
++      - name: Import Developer ID certificate
++        env:
++          MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
++          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
++        run: |
++          echo "$MACOS_CERT_P12_BASE64" | base64 --decode > certificate.p12
++          security create-keychain -p "" build.keychain
++          security default-keychain -s build.keychain
++          security unlock-keychain -p "" build.keychain
++          security import certificate.p12 -k build.keychain -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign
++          security set-key-partition-list -S apple-tool:,apple: -s -k "" build.keychain
++
++      - name: Sign .app bundle
++        run: 'codesign --deep --force --options runtime --sign "Developer ID Application: CLEMENS BRUNNER (9UC2D22DW3)" build/SigViewer.app'
++
++      - name: Notarize .app bundle
++        env:
++          AC_USERNAME: ${{ secrets.AC_USERNAME }}
++          AC_PASSWORD: ${{ secrets.AC_PASSWORD }}
++        run: |
++          ditto -c -k --sequesterRsrc --keepParent build/SigViewer.app build/SigViewer.zip
++          xcrun notarytool submit build/SigViewer.zip \
++            --apple-id "$AC_USERNAME" \
++            --password "$AC_PASSWORD" \
++            --team-id 9UC2D22DW3 \
++            --wait
++
++      - name: Staple .app bundle
++        run: xcrun stapler staple build/SigViewer.app
++
++      - name: Create DMG
++        run: hdiutil create -volname "SigViewer" -srcfolder build/SigViewer.app -ov -format UDZO build/SigViewer-${{ env.APP_VERSION }}.dmg
++
++      - name: Upload SigViewer artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: sigviewer-macos-arm64
++          path: build/SigViewer-${{ env.APP_VERSION }}.dmg
+diff --git a/.github/workflows/windows.yml b/.github/workflows/windows.yml
+new file mode 100644
+index 0000000..53c77d3
+--- /dev/null
++++ b/.github/workflows/windows.yml
+@@ -0,0 +1,95 @@
++name: Windows
++
++on:
++  push:
++    branches: [main]
++  pull_request:
++
++jobs:
++  build:
++    name: x86-64
++    runs-on: windows-2025
++
++    steps:
++      - name: Checkout
++        uses: actions/checkout@v6
++
++      - name: Set up MSYS2
++        uses: msys2/setup-msys2@v2
++        with:
++          msystem: MINGW64
++          update: true
++          cache: true
++          install: >-
++            mingw-w64-x86_64-gcc
++            mingw-w64-x86_64-cmake
++            mingw-w64-x86_64-ninja
++            mingw-w64-x86_64-qt6-base
++            mingw-w64-x86_64-qt6-tools
++            mingw-w64-x86_64-libiconv
++            autoconf
++            automake
++            make
++
++      - name: Build dependencies
++        shell: msys2 {0}
++        run: cmake -P external/build_deps.cmake
++
++      - name: Configure
++        shell: msys2 {0}
++        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -G Ninja
++
++      - name: Build
++        shell: msys2 {0}
++        run: cmake --build build
++
++      - name: Upload libxdf artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: libxdf-windows-x86_64
++          path: |
++            external/lib/libxdf.a
++            external/include/xdf.h
++
++      - name: Upload libbiosig artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: libbiosig-windows-x86_64
++          path: |
++            external/lib/libbiosig.a
++            external/include/biosig.h
++            external/include/biosig-dev.h
++            external/include/biosig-network.h
++            external/include/biosig2.h
++            external/include/gdftime.h
++            external/include/mdc_ecg_codes.h
++            external/include/physicalunits.h
++
++      - name: Deploy Qt DLLs
++        shell: msys2 {0}
++        run: |
++          mkdir -p build/sigviewer-windows
++          cp build/sigviewer.exe build/sigviewer-windows/
++          cp src/images/sigviewer.ico build/sigviewer-windows/
++          windeployqt6 --release build/sigviewer-windows/sigviewer.exe
++          # Copy all MinGW DLL dependencies (including those of Qt plugin DLLs in subdirectories)
++          find build/sigviewer-windows \( -name '*.exe' -o -name '*.dll' \) | xargs ldd 2>/dev/null \
++            | awk '$3 ~ /\/mingw64\//' \
++            | awk '{print $3}' \
++            | sort -u \
++            | while IFS= read -r dep; do
++                dest="build/sigviewer-windows/$(basename "$dep")"
++                [ -f "$dest" ] || cp "$dep" "$dest"
++              done
++
++      - name: Create installer
++        shell: pwsh
++        run: |
++          $version = (Get-Content CMakeLists.txt | Select-String '^\s+VERSION\s+([\d.]+)').Matches[0].Groups[1].Value
++          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /Dversion=$version deploy\windows\sigviewer-windows.iss
++
++      - name: Upload SigViewer artifact
++        uses: actions/upload-artifact@v7
++        with:
++          name: sigviewer-windows-x86_64
++          path: build/SigViewer-*.exe
+diff --git a/.gitignore b/.gitignore
+index 97a2acf..b14bf86 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,12 +1,9 @@
+-.directory
+-.DS_Store
+-*~
+-external/
+-sigviewer.pro.user
+-*.a
+-*.o
+-tmp/
+-bin/
+-.qmake.stash
++build/
++CMakeFiles/
++external/include/
++external/lib/
++external/versions.cmake
++CMakeCache.txt
++cmake_install.cmake
++CTestTestfile.cmake
+ Makefile
+-src/Makefile
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+new file mode 100644
+index 0000000..bc6eefe
+--- /dev/null
++++ b/CMakeLists.txt
+@@ -0,0 +1,365 @@
++cmake_minimum_required(VERSION 3.21)
++
++project(sigviewer
++    VERSION 0.6.4
++    LANGUAGES CXX C
++)
++
++# -- Pinned versions of external dependencies --------------------------------
++# These are the ONLY accepted versions. Change them here (and rebuild the
++# pre-built artifacts) when upgrading a dependency.
++set(LIBXDF_VERSION    "0.99.10")
++set(LIBBIOSIG_VERSION "3.9.4")
++
++# -- Language standards ------------------------------------------------------
++set(CMAKE_CXX_STANDARD 17)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
++set(CMAKE_C_STANDARD 11)
++set(CMAKE_C_STANDARD_REQUIRED ON)
++
++# -- Qt ----------------------------------------------------------------------
++find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Xml LinguistTools)
++qt_standard_project_setup()
++
++# -- External pre-built dependencies -----------------------------------------
++# Override with -DDEPS_DIR=<path> if the libraries were built elsewhere.
++set(DEPS_DIR "${CMAKE_SOURCE_DIR}/external"
++    CACHE PATH "Directory containing built libxdf and libbiosig")
++
++# The versions.cmake file is written by external/build_deps.cmake and records
++# the versions of the libraries that are actually present in DEPS_DIR.
++set(_DEPS_VERSIONS_FILE "${DEPS_DIR}/versions.cmake")
++if(NOT EXISTS "${_DEPS_VERSIONS_FILE}")
++    message(FATAL_ERROR
++        "Dependency version file not found:\n"
++        "  ${_DEPS_VERSIONS_FILE}\n\n"
++        "Run the following command to build the required libraries:\n"
++        "  cmake -P external/build_deps.cmake\n"
++        "Or manually place the libraries in\n"
++        "${DEPS_DIR}\n"
++        "and create external/versions.cmake with:\n"
++        "  set(LIBXDF_VERSION_INSTALLED    \"${LIBXDF_VERSION}\")\n"
++        "  set(LIBBIOSIG_VERSION_INSTALLED \"${LIBBIOSIG_VERSION}\")"
++    )
++endif()
++include("${_DEPS_VERSIONS_FILE}")
++
++foreach(_lib IN ITEMS LIBXDF LIBBIOSIG)
++    set(_required "${${_lib}_VERSION}")
++    set(_found    "${${_lib}_VERSION_INSTALLED}")
++    if(NOT _found STREQUAL _required)
++        message(FATAL_ERROR
++            "${_lib} version mismatch.\n"
++            "  Required : ${_required}\n"
++            "  Installed: ${_found}\n\n"
++            "Run cmake -P external/build_deps.cmake to install the correct version."
++        )
++    endif()
++endforeach()
++unset(_lib)
++unset(_required)
++unset(_found)
++
++# Create IMPORTED targets so consumers get include dirs for free via
++# target_link_libraries.
++add_library(dep_libxdf STATIC IMPORTED)
++set_target_properties(dep_libxdf PROPERTIES
++    IMPORTED_LOCATION             "${DEPS_DIR}/lib/libxdf.a"
++    INTERFACE_INCLUDE_DIRECTORIES "${DEPS_DIR}/include"
++)
++
++add_library(dep_libbiosig STATIC IMPORTED)
++set_target_properties(dep_libbiosig PROPERTIES
++    IMPORTED_LOCATION             "${DEPS_DIR}/lib/libbiosig.a"
++    INTERFACE_INCLUDE_DIRECTORIES "${DEPS_DIR}/include"
++)
++
++# -- Sources -----------------------------------------------------------------
++qt_add_executable(sigviewer
++    src/main.cpp
++    src/application_context_impl.cpp
++    src/application_context_impl.h
++    src/command_executer.h
++    src/file_context.cpp
++    src/file_context.h
++    src/tab_context.cpp
++    src/tab_context.h
++
++    # base
++    src/base/data_block.cpp
++    src/base/data_block.h
++    src/base/exception.cpp
++    src/base/exception.h
++    src/base/fixed_data_block.cpp
++    src/base/fixed_data_block.h
++    src/base/math_utils.cpp
++    src/base/math_utils.h
++    src/base/signal_channel.cpp
++    src/base/signal_channel.h
++    src/base/signal_event.cpp
++    src/base/signal_event.h
++    src/base/application_states.h
++    src/base/file_states.h
++    src/base/sigviewer_user_types.h
++    src/base/tab_states.h
++
++    # commands
++    src/commands/convert_file_command.cpp
++    src/commands/convert_file_command.h
++    src/commands/open_file_command.cpp
++    src/commands/open_file_command.h
++
++    # editing_commands
++    src/editing_commands/change_channel_undo_command.cpp
++    src/editing_commands/change_channel_undo_command.h
++    src/editing_commands/change_type_undo_command.cpp
++    src/editing_commands/change_type_undo_command.h
++    src/editing_commands/delete_event_undo_command.cpp
++    src/editing_commands/delete_event_undo_command.h
++    src/editing_commands/macro_undo_command.cpp
++    src/editing_commands/macro_undo_command.h
++    src/editing_commands/new_event_undo_command.cpp
++    src/editing_commands/new_event_undo_command.h
++    src/editing_commands/resize_event_undo_command.cpp
++    src/editing_commands/resize_event_undo_command.h
++
++    # file_handling
++    src/file_handling/basic_header.cpp
++    src/file_handling/basic_header.h
++    src/file_handling/channel_manager.cpp
++    src/file_handling/channel_manager.h
++    src/file_handling/event_manager.h
++    src/file_handling/file_handler_factory.h
++    src/file_handling/file_signal_reader.cpp
++    src/file_handling/file_signal_reader.h
++    src/file_handling/file_signal_reader_factory.cpp
++    src/file_handling/file_signal_reader_factory.h
++    src/file_handling/file_signal_writer.h
++    src/file_handling/file_signal_writer_factory.cpp
++    src/file_handling/file_signal_writer_factory.h
++
++    # file_handling_impl
++    src/file_handling_impl/biosig_basic_header.cpp
++    src/file_handling_impl/biosig_basic_header.h
++    src/file_handling_impl/biosig_reader.cpp
++    src/file_handling_impl/biosig_reader.h
++    src/file_handling_impl/biosig_writer.cpp
++    src/file_handling_impl/biosig_writer.h
++    src/file_handling_impl/channel_manager_impl.cpp
++    src/file_handling_impl/channel_manager_impl.h
++    src/file_handling_impl/event_manager_impl.cpp
++    src/file_handling_impl/event_manager_impl.h
++    src/file_handling_impl/event_table_file_reader.cpp
++    src/file_handling_impl/event_table_file_reader.h
++    src/file_handling_impl/evt_writer.cpp
++    src/file_handling_impl/evt_writer.h
++    src/file_handling_impl/file_handler_factory_registrator.h
++    src/file_handling_impl/xdf_reader.cpp
++    src/file_handling_impl/xdf_reader.h
++
++    # gui
++    src/gui/application_context.h
++    src/gui/background_processes.cpp
++    src/gui/background_processes.h
++    src/gui/color_manager.cpp
++    src/gui/color_manager.h
++    src/gui/event_view.h
++    src/gui/gui_action_command.cpp
++    src/gui/gui_action_command.h
++    src/gui/gui_action_factory.cpp
++    src/gui/gui_action_factory.h
++    src/gui/gui_action_factory_registrator.h
++    src/gui/main_window_model.h
++    src/gui/progress_bar.h
++    src/gui/signal_view_settings.cpp
++    src/gui/signal_view_settings.h
++    src/gui/signal_visualisation_model.cpp
++    src/gui/signal_visualisation_model.h
++    src/gui/signal_visualisation_modes.h
++    src/gui/signal_visualisation_view.h
++
++    # gui_impl
++    src/gui_impl/gui_helper_functions.cpp
++    src/gui_impl/gui_helper_functions.h
++    src/gui_impl/main_window.cpp
++    src/gui_impl/main_window.h
++    src/gui_impl/main_window_model_impl.cpp
++    src/gui_impl/main_window_model_impl.h
++    src/gui_impl/processed_signal_channel_manager.cpp
++    src/gui_impl/processed_signal_channel_manager.h
++    src/gui_impl/select_shown_channels_dialog.cpp
++    src/gui_impl/select_shown_channels_dialog.h
++    src/gui_impl/signal_browser_mouse_handling.cpp
++    src/gui_impl/signal_browser_mouse_handling.h
++    src/gui_impl/info_widgets/power_spectrum_info_widget.ui
++
++    # gui_impl/commands
++    src/gui_impl/commands/adapt_channel_view_gui_command.cpp
++    src/gui_impl/commands/adapt_channel_view_gui_command.h
++    src/gui_impl/commands/adapt_event_view_gui_command.cpp
++    src/gui_impl/commands/adapt_event_view_gui_command.h
++    src/gui_impl/commands/close_file_gui_command.cpp
++    src/gui_impl/commands/close_file_gui_command.h
++    src/gui_impl/commands/event_editing_gui_command.cpp
++    src/gui_impl/commands/event_editing_gui_command.h
++    src/gui_impl/commands/help_gui_command.cpp
++    src/gui_impl/commands/help_gui_command.h
++    src/gui_impl/commands/mouse_mode_gui_command.cpp
++    src/gui_impl/commands/mouse_mode_gui_command.h
++    src/gui_impl/commands/open_file_gui_command.cpp
++    src/gui_impl/commands/open_file_gui_command.h
++    src/gui_impl/commands/save_gui_command.cpp
++    src/gui_impl/commands/save_gui_command.h
++    src/gui_impl/commands/signal_processing_gui_command.cpp
++    src/gui_impl/commands/signal_processing_gui_command.h
++    src/gui_impl/commands/undo_redo_gui_command.cpp
++    src/gui_impl/commands/undo_redo_gui_command.h
++    src/gui_impl/commands/zoom_gui_command.cpp
++    src/gui_impl/commands/zoom_gui_command.h
++
++    # gui_impl/dialogs
++    src/gui_impl/dialogs/about_dialog.ui
++    src/gui_impl/dialogs/basic_header_info_dialog.cpp
++    src/gui_impl/dialogs/basic_header_info_dialog.h
++    src/gui_impl/dialogs/channel_dialog.ui
++    src/gui_impl/dialogs/channel_selection_dialog.cpp
++    src/gui_impl/dialogs/channel_selection_dialog.h
++    src/gui_impl/dialogs/event_time_selection_dialog.cpp
++    src/gui_impl/dialogs/event_time_selection_dialog.h
++    src/gui_impl/dialogs/event_time_selection_dialog.ui
++    src/gui_impl/dialogs/event_type_selection_dialog.ui
++    src/gui_impl/dialogs/event_types_selection_dialog.cpp
++    src/gui_impl/dialogs/event_types_selection_dialog.h
++    src/gui_impl/dialogs/resampling_dialog.cpp
++    src/gui_impl/dialogs/resampling_dialog.h
++    src/gui_impl/dialogs/resampling_dialog.ui
++    src/gui_impl/dialogs/scale_channel_dialog.cpp
++    src/gui_impl/dialogs/scale_channel_dialog.h
++    src/gui_impl/dialogs/scale_channel_dialog.ui
++
++    # gui_impl/event_table
++    src/gui_impl/event_table/event_table_view_model.cpp
++    src/gui_impl/event_table/event_table_view_model.h
++    src/gui_impl/event_table/event_table_widget.cpp
++    src/gui_impl/event_table/event_table_widget.h
++    src/gui_impl/event_table/event_table_widget.ui
++
++    # gui_impl/signal_browser
++    src/gui_impl/signal_browser/adapt_browser_view_widget.cpp
++    src/gui_impl/signal_browser/adapt_browser_view_widget.h
++    src/gui_impl/signal_browser/adapt_browser_view_widget.ui
++    src/gui_impl/signal_browser/event_context_menu.cpp
++    src/gui_impl/signal_browser/event_context_menu.h
++    src/gui_impl/signal_browser/event_creation_widget.cpp
++    src/gui_impl/signal_browser/event_creation_widget.h
++    src/gui_impl/signal_browser/event_creation_widget.ui
++    src/gui_impl/signal_browser/event_editing_widget.cpp
++    src/gui_impl/signal_browser/event_editing_widget.h
++    src/gui_impl/signal_browser/event_editing_widget.ui
++    src/gui_impl/signal_browser/event_graphics_item.cpp
++    src/gui_impl/signal_browser/event_graphics_item.h
++    src/gui_impl/signal_browser/label_widget.cpp
++    src/gui_impl/signal_browser/label_widget.h
++    src/gui_impl/signal_browser/signal_browser_graphics_view.h
++    src/gui_impl/signal_browser/signal_browser_model_4.cpp
++    src/gui_impl/signal_browser/signal_browser_model_4.h
++    src/gui_impl/signal_browser/signal_browser_view.cpp
++    src/gui_impl/signal_browser/signal_browser_view.h
++    src/gui_impl/signal_browser/signal_graphics_item.cpp
++    src/gui_impl/signal_browser/signal_graphics_item.h
++    src/gui_impl/signal_browser/signal_grid_graphics_item.cpp
++    src/gui_impl/signal_browser/signal_grid_graphics_item.h
++    src/gui_impl/signal_browser/x_axis_widget_4.cpp
++    src/gui_impl/signal_browser/x_axis_widget_4.h
++    src/gui_impl/signal_browser/y_axis_widget_4.cpp
++    src/gui_impl/signal_browser/y_axis_widget_4.h
++
++    # signal_processing
++    src/signal_processing/FFTReal.cpp
++    src/signal_processing/FFTReal.h
++
++    # tests
++    src/tests/color_manager_tests.cpp
++    src/tests/color_manager_tests.h
++    src/tests/data_block_tests.cpp
++    src/tests/data_block_tests.h
++    src/tests/editing_commands_tests.cpp
++    src/tests/editing_commands_tests.h
++    src/tests/event_manager_tests.cpp
++    src/tests/event_manager_tests.h
++    src/tests/event_table_widget_tests.cpp
++    src/tests/event_table_widget_tests.h
++    src/tests/file_handling_tests.cpp
++    src/tests/file_handling_tests.h
++    src/tests/gui_tests.cpp
++    src/tests/gui_tests.h
++    src/tests/test.cpp
++    src/tests/test.h
++    src/tests/tests_dialog.cpp
++    src/tests/tests_dialog.h
++    src/tests/tests_dialog.ui
++    src/tests/tests_factory.h
++
++)
++
++qt_add_resources(SIGVIEWER_RESOURCES src/src.qrc)
++target_sources(sigviewer PRIVATE ${SIGVIEWER_RESOURCES})
++
++# -- Platform-specific sources -----------------------------------------------
++if(APPLE)
++    target_sources(sigviewer PRIVATE src/sigviewer.icns)
++    set_source_files_properties(src/sigviewer.icns PROPERTIES
++        MACOSX_PACKAGE_LOCATION "Resources")
++    set_target_properties(sigviewer PROPERTIES
++        MACOSX_BUNDLE                   TRUE
++        MACOSX_BUNDLE_BUNDLE_NAME       "SigViewer"
++        MACOSX_BUNDLE_BUNDLE_VERSION    "${PROJECT_VERSION}"
++        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
++        MACOSX_DEPLOYMENT_TARGET        "11"
++        MACOSX_BUNDLE_ICON_FILE         "sigviewer.icns"
++        OUTPUT_NAME                     "SigViewer"
++    )
++    target_link_libraries(sigviewer PRIVATE iconv)
++elseif(WIN32)
++    target_sources(sigviewer PRIVATE src/src.rc)
++    set_target_properties(sigviewer PROPERTIES WIN32_EXECUTABLE TRUE)
++endif()
++
++# -- Compile definitions -----------------------------------------------------
++target_compile_definitions(sigviewer PRIVATE
++    VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
++    VERSION_MINOR=${PROJECT_VERSION_MINOR}
++    VERSION_BUILD=${PROJECT_VERSION_PATCH}
++    $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
++)
++
++# -- Include paths and link libraries ----------------------------------------
++target_include_directories(sigviewer PRIVATE src)
++
++# AUTOUIC needs to know every directory that contains a .ui file.
++set_target_properties(sigviewer PROPERTIES
++    AUTOUIC_SEARCH_PATHS
++        "${CMAKE_SOURCE_DIR}/src/gui_impl/dialogs;${CMAKE_SOURCE_DIR}/src/gui_impl/event_table;${CMAKE_SOURCE_DIR}/src/gui_impl/signal_browser;${CMAKE_SOURCE_DIR}/src/gui_impl/info_widgets;${CMAKE_SOURCE_DIR}/src/tests"
++)
++
++target_link_libraries(sigviewer PRIVATE
++    Qt6::Core
++    Qt6::Gui
++    Qt6::Widgets
++    Qt6::Xml
++    dep_libxdf
++    dep_libbiosig
++    # libbiosig is a static library and cannot carry its own transitive
++    # dependencies.  On Windows it uses Winsock (ntohl/htonl/getaddrinfo)
++    # and libiconv, which must be listed after it so GNU ld can resolve them.
++    $<$<PLATFORM_ID:Windows>:ws2_32>
++    $<$<PLATFORM_ID:Windows>:iconv>
++)
++
++# -- Translations ------------------------------------------------------------
++qt_add_translations(sigviewer
++    TS_FILES
++        src/translations/sigviewer_de.ts
++        src/translations/sigviewer_en.ts
++        src/translations/sigviewer_ru.ts
++)
+diff --git a/README.md b/README.md
+index 866dece..b77cb36 100755
+--- a/README.md
++++ b/README.md
+@@ -1,91 +1,149 @@
+-SigViewer
+-=========
++# SigViewer
+ 
+-SigViewer is a viewing application for biosignals such as EEG or MEG time series. In addition to viewing raw data, SigViewer can also create, edit, and display event information (such as annotations or artifact selections).
++SigViewer is an application for viewing biosignals such as EEG or MEG time series. In addition to viewing raw data, SigViewer can also create, edit, and display events (such as annotations or artifact selections).
+ 
+-Download
+---------
+ - [SigViewer 0.6.4 (Windows)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/sigviewer-0.6.4-win64.exe)
+ - [SigViewer 0.6.4 (macOS)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/sigviewer-0.6.4-macos.dmg)
+ - [SigViewer 0.6.4 (Linux)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/sigviewer-0.6.4-linux.zip) ([Arch](https://aur.archlinux.org/packages/sigviewer/), [Debian](https://tracker.debian.org/pkg/sigviewer), [Ubuntu](https://launchpad.net/ubuntu/+source/sigviewer))
+ - [SigViewer 0.6.4 (Source)](https://github.com/cbrnr/sigviewer/archive/v0.6.4.zip)
+ 
+-Screenshots
+------------
+-![screenshot-1](https://github.com/cbrnr/sigviewer/raw/main/screenshot-1.png)
+ 
+-Building SigViewer
+-------------------
+-SigViewer requires a standard-compliant C++11 build toolchain, for example recent versions of [GCC](https://gcc.gnu.org/) or [Clang](https://clang.llvm.org/). Other compilers such as [MSVC](https://en.wikipedia.org/wiki/Visual_C%2B%2B) might work, but are not tested. Furthermore, SigViewer depends on [Qt](https://www.qt.io/). Current SigViewer builds use Qt 5.12 (previous or future versions are not guaranteed to work).
++## Building SigViewer
+ 
+-SigViewer also depends on [libbiosig](http://biosig.sourceforge.net/) and [libxdf](https://github.com/xdf-modules/libxdf). There are two options to get these external dependencies for your platform:
++SigViewer requires a standard-compliant C++17 build toolchain, for example recent versions of [GCC](https://gcc.gnu.org/) or [Clang](https://clang.llvm.org/). Furthermore, SigViewer depends on [Qt 6](https://www.qt.io/) and [CMake](https://cmake.org/) 3.21 or later.
+ 
+-1. Build these dependencies yourself (see separate descriptions below).
+-2. Use our pre-built binaries. The corresponding archive contains binary versions of libbiosig and libxdf and must be extracted into SigViewer’s source folder (which we denote as `$sigviewer`).
+-    - [External dependencies (macOS)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/external-0.6.4-macos.zip)
+-    - [External dependencies (Linux)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/external-0.6.4-linux.zip)
+-
+-### Windows
+-Building SigViewer on Windows is currently not supported. We provide binaries created with the [MXE](https://mxe.cc/) cross compilation environment.
++In addition, SigViewer depends on [libbiosig](http://biosig.sourceforge.net/) and [libxdf](https://github.com/xdf-modules/libxdf), which are built from source automatically.
+ 
+ 
+ ### macOS
+-SigViewer requires Mac OS X (now renamed to macOS) 10.9 or later. First, install XCode from the App Store. Next, download and install [Qt 5.12.3 for macOS](http://download.qt.io/official_releases/qt/5.12/5.12.3/qt-opensource-mac-x64-5.12.3.dmg) or install Qt via [Homebrew](https://brew.sh/) by running `brew install qt` in a terminal. Make sure that `qmake` is available on the path if you want to build SigViewer in a terminal. Alternatively, you can build SigViewer with Qt Creator (please refer to the description for building SigViewer on Windows).
+ 
+-1. Download and unzip the [SigViewer source](https://github.com/cbrnr/sigviewer/archive/v0.6.4.zip).
+-1. Provide all external dependencies:
+-    - Either download the [external archive](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/external-0.6.4-macos.zip) and extract it inside `$sigviewer`.
+-    - Or copy the necessary files from libbiosig and libxdf builds to the corresponding folders as detailed in the build descriptions for libbiosig and libxdf below.
+-1. In a terminal, change to `$sigviewer` and run `qmake`.
+-1. Run `make` (or if you want to use more cores to build in parallel, run `make -j4` if you want to use four cores). The SigViewer binary is built in the `bin/release` folder.
+-1. To create a stand-alone version of SigViewer, open a terminal, change into `$sigviewer/bin/release` and run `macdeployqt sigviewer.app -dmg`. This creates a disk image with the app, which can then be dragged to the Applications folder.
++Install the Xcode Command Line Tools by running `xcode-select --install`, then install Qt 6 and CMake via [Homebrew](https://brew.sh/):
++
++```
++brew install qt cmake
++```
++
++Then build SigViewer:
++
++```
++cmake -P external/build_deps.cmake
++cmake -B build -DCMAKE_BUILD_TYPE=Release
++cmake --build build -j$(sysctl -n hw.logicalcpu)
++```
++
++The application bundle is produced at `build/SigViewer.app`.
++
++To create a disk image that can be distributed, first bundle all required Qt frameworks into the app:
++
++```
++$(brew --prefix qt)/bin/macdeployqt build/SigViewer.app
++```
++
++For a production release the app bundle must be **code-signed** with a Developer ID certificate, **notarized** with Apple, and **stapled** before the DMG is created. Distributing an unsigned or un-notarized app will trigger Gatekeeper warnings. The order is:
++
++1. Sign the `.app` with `codesign`
++2. Submit the `.app` (as a zip) to `xcrun notarytool` and wait for approval
++3. Staple the notarization ticket to the `.app` with `xcrun stapler`
++4. Create the DMG from the stapled `.app`
++
++See `.github/workflows/build.yml` for the exact commands used in CI.
++
++Once the app is signed, notarized, and stapled, create the disk image:
++
++```
++hdiutil create -volname "SigViewer" -srcfolder build/SigViewer.app -ov -format UDZO build/SigViewer-<version>.dmg
++```
++
+ 
+ ### Linux
+-Install the GNU build toolchain and Qt 5 with your native package manager. You can either build on the command line or with Qt Creator (which you then need to install).
+ 
+-1. Download and unzip the [SigViewer source](https://github.com/cbrnr/sigviewer/archive/v0.6.4.zip).
+-1. Provide all external dependencies:
+-    - Either download the [external archive](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/external-0.6.4-linux.zip) and extract it inside `$sigviewer`.
+-    - Or copy the necessary files from libbiosig and libxdf builds to the corresponding folders as detailed in the build descriptions for libbiosig and libxdf below.
+-1. In a terminal, change to `$sigviewer` and run `qmake`.
+-1. Run `make` (or if you want to use more cores to build in parallel, run `make -j 4` if you want to use four cores). The SigViewer binary is built in the `bin/release` folder.
++Install a C++ toolchain, Qt 6, and CMake with your package manager. On Debian/Ubuntu:
++
++```
++sudo apt install cmake build-essential qt6-base-dev qt6-tools-dev
++```
++
++Then build SigViewer:
++
++```
++cmake -P external/build_deps.cmake
++cmake -B build -DCMAKE_BUILD_TYPE=Release
++cmake --build build -j$(nproc)
++```
++
++The executable is produced at `build/sigviewer`.
++
+ 
+-Building external dependencies
+-------------------------------
+ ### Windows
+-Building libbiosig on Windows is currently not supported.
+ 
+-To build libxdf from source, follow these steps:
++Install [MSYS2](https://www.msys2.org/) and open the MINGW64 shell. Install the required dependencies:
+ 
+-1. Download and unzip the [libxdf source](https://github.com/xdf-modules/libxdf/archive/v0.99.zip) (SigViewer 0.6.4 uses libxdf 0.99).
+-1. On the command line, run `qmake` followed by `mingw32-make` (or build the project with Qt Creator) (instead of `qmake`, you can also run `cmake .`).
+-2. Copy `xdf.h` into `$sigviewer/external/include` and `libxdf.a` to `$sigviewer/external/lib`.
++```
++pacman -S --needed \
++    mingw-w64-x86_64-gcc \
++    mingw-w64-x86_64-cmake \
++    mingw-w64-x86_64-ninja \
++    mingw-w64-x86_64-qt6-base \
++    mingw-w64-x86_64-qt6-tools \
++    mingw-w64-x86_64-libiconv \
++    autoconf \
++    automake \
++    make
++```
+ 
+-### macOS
+-To build libbiosig from source, follow these steps:
++Then build SigViewer from the MINGW64 shell:
+ 
+-1. Download and unzip [BioSig for C/C++](https://sourceforge.net/projects/biosig/files/BioSig%20for%20C_C%2B%2B/src/biosig4c%2B%2B-1.9.4.src.tar.gz) into `$libbiosig` (SigViewer 0.6.4 uses libbiosig 1.9.4).
+-1. Change line 156 of `Makefile.in` to `CFLAGS        += -mmacosx-version-min=10.9` (replace `10.13` with `10.9`).
+-1. In a terminal, change to `$libbiosig` and run `./configure`.
+-1. Run `make`.
+-1. Copy `biosig.h`, `biosig-dev.h`, `gdftime.h`, and `physicalunits.h` to `$sigviewer/external/include` and `libbiosig.a` to `$sigviewer/external/lib`.
++```
++cmake -P external/build_deps.cmake
++cmake -B build -DCMAKE_BUILD_TYPE=Release -G Ninja
++cmake --build build
++```
+ 
+-To build libxdf from source, follow these steps:
++The executable is produced at `build/sigviewer.exe`.
+ 
+-1. Download and unzip the [libxdf source](https://github.com/xdf-modules/libxdf/archive/v0.99.zip) to `$libxdf` (SigViewer 0.6.4 uses libxdf 0.99).
+-1. In a terminal, change to `$libxdf` and run `qmake` followed by `make` (instead of `qmake`, you can also run `cmake .`).
+-1. Copy `xdf.h` into `$sigviewer/external/include` and `libxdf.a` to `$sigviewer/external/lib`.
++Collect the executable together with all required Qt DLLs and MinGW runtime libraries into a staging folder:
+ 
+-### Linux
+-To build libbiosig from source, follow these steps:
++```
++mkdir -p build/sigviewer-windows
++cp build/sigviewer.exe build/sigviewer-windows/
++cp src/images/sigviewer.ico build/sigviewer-windows/
++windeployqt6 --release build/sigviewer-windows/sigviewer.exe
++# Copy any remaining MinGW DLL dependencies
++find build/sigviewer-windows \( -name '*.exe' -o -name '*.dll' \) | xargs ldd 2>/dev/null \
++    | awk '$3 ~ /\/mingw64\//' | awk '{print $3}' | sort -u \
++    | while IFS= read -r dep; do
++        dest="build/sigviewer-windows/$(basename "$dep")"
++        [ -f "$dest" ] || cp "$dep" "$dest"
++      done
++```
++
++Then build the installer using [Inno Setup](https://jrsoftware.org/isinfo.php) (available from `winget install JRSoftware.InnoSetup`):
++
++```
++& 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' /Dversion=<version> deploy\windows\sigviewer-windows.iss
++```
++
++The installer is written to `build/SigViewer-<version>.exe`.
++
++
++## Updating translations
++
++SigViewer's UI strings are kept in `.ts` files under `src/translations/`. After adding or changing translatable strings in the source code, update the `.ts` files by running:
++
++```
++cmake --build build --target sigviewer_lupdate
++```
++
++The resulting `.ts` files should be committed to the repository. The `.qm` binary files are compiled automatically from them during the regular build.
++
++
++## Updating dependencies
++
++The script `external/build_deps.cmake` downloads the pinned source releases, builds them, and installs the resulting static libraries into the `external/` directory. You only need to run this once (or again after changing the pinned versions).
+ 
+-1. Download and unzip [BioSig for C/C++](https://sourceforge.net/projects/biosig/files/BioSig%20for%20C_C%2B%2B/src/biosig4c%2B%2B-1.9.4.src.tar.gz) into `$libbiosig` (SigViewer 0.6.4 uses libbiosig 1.9.4).
+-1. In a terminal, change to `$libbiosig` and run `./configure`.
+-1. Run `make`.
+-1. Copy `biosig.h`, `biosig-dev.h`, `gdftime.h`, and `physicalunits.h` to `$sigviewer/external/include` and `libbiosig.a` to `$sigviewer/external/lib`.
++The pinned versions are defined in two places that must always be kept in sync:
+ 
+-To build libxdf from source, follow these steps:
++- `CMakeLists.txt` (`LIBXDF_VERSION` and `LIBBIOSIG_VERSION` near the top of the file)
++- `external/build_deps.cmake` (the same two variables near the top of that file)
+ 
+-1. Download and unzip the [libxdf source](https://github.com/xdf-modules/libxdf/archive/v0.99.zip) to `$libxdf` (SigViewer 0.6.4 uses libxdf 0.99).
+-1. In a terminal, change to `$libxdf` and run `qmake` followed by `make` (instead of `qmake`, you can also run `cmake .`).
+-1. Copy `xdf.h` into `$sigviewer/external/include` and `libxdf.a` to `$sigviewer/external/lib`.
++To upgrade a dependency, update both of those variables to the new version and re-run `cmake -P external/build_deps.cmake`. Pass `-DFORCE_REBUILD=ON` to force a full rebuild even if the stamp file `external/versions.cmake` already records the same version, or use `-DFORCE_REBUILD_LIBXDF=ON` / `-DFORCE_REBUILD_LIBBIOSIG=ON` to rebuild only one of the two libraries.
+diff --git a/changelog.txt b/changelog.txt
+index cef2e14..25e06ec 100644
+--- a/changelog.txt
++++ b/changelog.txt
+@@ -1,5 +1,7 @@
+ Version X.X.X
+ (*) Switch from Qt5 to Qt6
++(*) Switch to CMake
++(*) Building works again on Windows (in addition to Linux and macOS)
+ (B) Fix crash when exporting events to CSV
+ (B) Fix evt import when sampling rates differ
+ 
+diff --git a/create-src.sh b/create-src.sh
+deleted file mode 100755
+index ed809d6..0000000
+--- a/create-src.sh
++++ /dev/null
+@@ -1,17 +0,0 @@
+-#!/bin/sh
+-
+-version_major=`sed -n -e 's/^VERSION_MAJOR = \([0-9]*\)$/\1/p' sigviewer.pro`
+-version_minor=`sed -n -e 's/^VERSION_MINOR = \([0-9]*\)$/\1/p' sigviewer.pro`
+-version_build=`sed -n -e 's/^VERSION_BUILD = \([0-9]*\)$/\1/p' sigviewer.pro`
+-version=$version_major.$version_minor.$version_build
+-
+-mkdir -p sigviewer-$version-src
+-cp * sigviewer-$version-src
+-cp -r deb_building_stuff sigviewer-$version-src
+-cp -r src sigviewer-$version-src/src
+-
+-rm sigviewer-$version-src/*.pro.user
+-find sigviewer-$version-src -name "Makefile*" -delete
+-
+-tar czvf sigviewer-$version-src.tar.gz --exclude=.* sigviewer-$version-src
+-rm -rf sigviewer-$version-src
+diff --git a/deploy/windows/README.md b/deploy/windows/README.md
+deleted file mode 100644
+index ea00c79..0000000
+--- a/deploy/windows/README.md
++++ /dev/null
+@@ -1,11 +0,0 @@
+-Install the [Qt Installer Framework](https://download.qt.io/official_releases/qt-installer-framework/) and make sure its bin folder is added to the path.
+-
+-The `sigviewer.exe` binary needs to be present in `$sigviewer/bin/release` - if not, build it. Open a command prompt, change into `$sigviewer/bin/release` and type:
+-
+-    windeployqt sigviewer.exe
+-
+-Next, move the contents of the `$sigviewer/bin/release` folder into `$sigviewer/deploy/windows/packages/org.sigviewer.sigviewer/data`. Furthermore, copy the file `$sigviewer/src/images/sigviewer.ico` to this folder.
+-
+-Finally, change into `$sigviewer/deploy/windows` in the command prompt and type:
+-
+-    binarycreator --offline-only -c config/config.xml -p packages sigviewer
+diff --git a/deploy/windows/config/config.xml b/deploy/windows/config/config.xml
+deleted file mode 100755
+index 0bea81e..0000000
+--- a/deploy/windows/config/config.xml
++++ /dev/null
+@@ -1,11 +0,0 @@
+-<?xml version="1.0" encoding="UTF-8"?>
+-<Installer>
+-    <Name>SigViewer</Name>
+-    <Version>0.6.4</Version>
+-    <Title>SigViewer</Title>
+-    <Publisher>SigViewer Development Team</Publisher>
+-    <!-- Directory name is used in component.xml -->
+-    <StartMenuDir>SigViewer</StartMenuDir>
+-    <TargetDir>@HomeDir@/SigViewer</TargetDir>
+-    <Logo>sigviewer128.png</Logo>
+-</Installer>
+diff --git a/deploy/windows/config/sigviewer128.png b/deploy/windows/config/sigviewer128.png
+deleted file mode 100755
+index 39893bfadce53d306ca3c9db49e4f5a7946b1cfd..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 13638
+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
+
+diff --git a/deploy/windows/packages/org.sigviewer.sigviewer/meta/installscript.qs b/deploy/windows/packages/org.sigviewer.sigviewer/meta/installscript.qs
+deleted file mode 100755
+index b0fca45..0000000
+--- a/deploy/windows/packages/org.sigviewer.sigviewer/meta/installscript.qs
++++ /dev/null
+@@ -1,17 +0,0 @@
+-function Component()
+-{
+-    // default constructor
+-    var programFiles = installer.environmentVariable("ProgramFiles");
+-    if (programFiles !== "")
+-        installer.setValue("TargetDir", programFiles + "\/SigViewer");
+-}
+-
+-Component.prototype.createOperations = function()
+-{
+-    component.createOperations();
+-
+-    if (systemInfo.productType === "windows") {
+-        component.addOperation("CreateShortcut", "@TargetDir@/sigviewer.exe", "@StartMenuDir@/SigViewer.lnk",
+-            "workingDirectory=@TargetDir@", "iconPath=@TargetDir@/sigviewer.ico");
+-    }
+-}
+diff --git a/deploy/windows/packages/org.sigviewer.sigviewer/meta/package.xml b/deploy/windows/packages/org.sigviewer.sigviewer/meta/package.xml
+deleted file mode 100755
+index ceb6185..0000000
+--- a/deploy/windows/packages/org.sigviewer.sigviewer/meta/package.xml
++++ /dev/null
+@@ -1,9 +0,0 @@
+-<?xml version="1.0" encoding="UTF-8"?>
+-<Package>
+-    <DisplayName>SigViewer</DisplayName>
+-    <Description>SigViewer is a viewing application for biosignals</Description>
+-    <Version>0.6.4</Version>
+-    <ReleaseDate>2019-04-23</ReleaseDate>
+-    <Default>true</Default>
+-    <Script>installscript.qs</Script>
+-</Package>
+diff --git a/deploy/windows/sigviewer-windows.iss b/deploy/windows/sigviewer-windows.iss
+new file mode 100644
+index 0000000..2b19e5c
+--- /dev/null
++++ b/deploy/windows/sigviewer-windows.iss
+@@ -0,0 +1,36 @@
++[Setup]
++AppId={{3A5B7C8D-1E2F-4A6B-8C9D-0E1F2A3B4C5D}
++AppName=SigViewer
++AppVersion={#version}
++AppVerName=SigViewer {#version}
++AppPublisher=SigViewer Developers
++AppPublisherURL=https://github.com/cbrnr/sigviewer
++AppSupportURL=https://github.com/cbrnr/sigviewer
++AppUpdatesURL=https://github.com/cbrnr/sigviewer/releases
++DefaultDirName={autopf}\SigViewer
++PrivilegesRequired=lowest
++PrivilegesRequiredOverridesAllowed=dialog
++UsePreviousAppDir=no
++DisableProgramGroupPage=yes
++OutputBaseFilename=SigViewer-{#version}
++OutputDir=..\..\build
++Compression=lzma2
++SolidCompression=yes
++WizardStyle=modern
++SetupIconFile=..\..\src\images\sigviewer.ico
++
++[Languages]
++Name: "english"; MessagesFile: "compiler:Default.isl"
++
++[Tasks]
++Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
++
++[Files]
++Source: "..\..\build\sigviewer-windows\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
++
++[Icons]
++Name: "{autoprograms}\SigViewer"; Filename: "{app}\sigviewer.exe"
++Name: "{autodesktop}\SigViewer"; Filename: "{app}\sigviewer.exe"; Tasks: desktopicon
++
++[Run]
++Filename: "{app}\sigviewer.exe"; Description: "{cm:LaunchProgram,SigViewer}"; Flags: nowait postinstall skipifsilent
+diff --git a/external/build_deps.cmake b/external/build_deps.cmake
+new file mode 100644
+index 0000000..f3b3980
+--- /dev/null
++++ b/external/build_deps.cmake
+@@ -0,0 +1,260 @@
++# build_deps.cmake
++#
++# Builds the external dependencies of SigViewer from source:
++#   libxdf    — downloaded from the GitHub releases page and built with CMake
++#   libbiosig — downloaded from SourceForge and built with autoconf and make
++#
++# Both are installed into the external/ directory, and external/versions.cmake
++# is written so that the main build can confirm the correct versions are present.
++#
++# Usage (from the repository root):
++#
++#   cmake [-DDEPS_DIR=<path>] [-DFORCE_REBUILD=ON] -P external/build_deps.cmake
++#
++# DEPS_DIR defaults to <repo>/external. Override it if you want the
++# artifacts placed elsewhere and will pass the same path via -DDEPS_DIR=
++# when configuring the main build.
++#
++# By default each library is skipped when it is already present at the
++# correct version (as recorded in external/versions.cmake). Pass
++# -DFORCE_REBUILD=ON to always rebuild everything from scratch, or use
++# -DFORCE_REBUILD_LIBXDF=ON / -DFORCE_REBUILD_LIBBIOSIG=ON to force a
++# rebuild of just that one library.
++#
++# Requirements:
++#   libxdf    — CMake, a C++20-capable compiler
++#   libbiosig — autoconf, make, a C/C++ compiler (Unix, macOS, or MSYS2 on Windows)
++#
++# -- Maintainer notes --------------------------------------------------------
++# Both libraries are built from source; only the version numbers ever need
++# updating when upgrading a dependency.
++#
++# When upgrading libxdf:
++#   1. Update LIBXDF_VERSION below (and in CMakeLists.txt).
++#
++# When upgrading libbiosig:
++#   1. Update LIBBIOSIG_VERSION below (and in CMakeLists.txt).
++# ----------------------------------------------------------------------------
++
++cmake_minimum_required(VERSION 3.21)
++
++# -- Pinned versions (must match CMakeLists.txt) -----------------------------
++set(LIBXDF_VERSION    "0.99.10")
++set(LIBBIOSIG_VERSION "3.9.4")
++
++# -- Resolve the destination directory ---------------------------------------
++if(NOT DEFINED DEPS_DIR)
++    # This script lives in external/, so its parent directory is DEPS_DIR.
++    cmake_path(GET CMAKE_CURRENT_LIST_FILE PARENT_PATH DEPS_DIR)
++endif()
++message(STATUS "Building dependencies into: ${DEPS_DIR}")
++
++# -- Read the installed version stamp (written at the end of this script) ----
++set(_versions_file "${DEPS_DIR}/versions.cmake")
++if(EXISTS "${_versions_file}")
++    include("${_versions_file}")
++else()
++    set(LIBXDF_VERSION_INSTALLED    "")
++    set(LIBBIOSIG_VERSION_INSTALLED "")
++endif()
++
++# Per-library force flags override the stamp.
++if(FORCE_REBUILD OR FORCE_REBUILD_LIBXDF)
++    set(LIBXDF_VERSION_INSTALLED "")
++endif()
++if(FORCE_REBUILD OR FORCE_REBUILD_LIBBIOSIG)
++    set(LIBBIOSIG_VERSION_INSTALLED "")
++endif()
++
++# -- Helper: build libxdf from source ----------------------------------------
++function(_build_libxdf_from_source version dest_dir)
++    set(_src_url     "https://github.com/xdf-modules/libxdf/archive/refs/tags/v${version}.tar.gz")
++    set(_src_archive "${dest_dir}/_libxdf-${version}-src.tar.gz")
++    set(_tmp_dir     "${dest_dir}/_libxdf-${version}-tmp")
++    set(_bld_dir     "${dest_dir}/_libxdf-${version}-build")
++    set(_inst_dir    "${dest_dir}/_libxdf-${version}-install")
++
++    message(STATUS "Downloading libxdf ${version} source…")
++    file(DOWNLOAD "${_src_url}" "${_src_archive}"
++        SHOW_PROGRESS
++        STATUS _dl_status
++    )
++    list(GET _dl_status 0 _dl_code)
++    list(GET _dl_status 1 _dl_msg)
++    if(NOT _dl_code EQUAL 0)
++        file(REMOVE "${_src_archive}")
++        message(FATAL_ERROR "Download failed for ${_src_url}:\n  ${_dl_msg}")
++    endif()
++
++    message(STATUS "Extracting libxdf source…")
++    file(MAKE_DIRECTORY "${_tmp_dir}")
++    file(ARCHIVE_EXTRACT INPUT "${_src_archive}" DESTINATION "${_tmp_dir}")
++    file(REMOVE "${_src_archive}")
++
++    # GitHub archives extract into a single subdirectory; find it.
++    file(GLOB _src_dirs LIST_DIRECTORIES true "${_tmp_dir}/*")
++    list(GET _src_dirs 0 _src_dir)
++
++    message(STATUS "Configuring libxdf…")
++    execute_process(
++        COMMAND "${CMAKE_COMMAND}"
++            -S "${_src_dir}"
++            -B "${_bld_dir}"
++            -DCMAKE_BUILD_TYPE=Release
++            -DBUILD_SHARED_LIBS=OFF
++            -DXDF_NO_SYSTEM_PUGIXML=ON
++            -DCMAKE_INSTALL_PREFIX=${_inst_dir}
++        RESULT_VARIABLE _cfg_result
++    )
++    if(NOT _cfg_result EQUAL 0)
++        message(FATAL_ERROR "libxdf configure step failed (exit code ${_cfg_result})")
++    endif()
++
++    message(STATUS "Building libxdf…")
++    execute_process(
++        COMMAND "${CMAKE_COMMAND}" --build "${_bld_dir}" --config Release --parallel
++        RESULT_VARIABLE _bld_result
++    )
++    if(NOT _bld_result EQUAL 0)
++        message(FATAL_ERROR "libxdf build step failed (exit code ${_bld_result})")
++    endif()
++
++    message(STATUS "Installing libxdf…")
++    execute_process(
++        COMMAND "${CMAKE_COMMAND}" --install "${_bld_dir}"
++        RESULT_VARIABLE _inst_result
++    )
++    if(NOT _inst_result EQUAL 0)
++        message(FATAL_ERROR "libxdf install step failed (exit code ${_inst_result})")
++    endif()
++
++    # Copy the header and static library into the flat external/{include,lib} layout.
++    file(GLOB _headers "${_inst_dir}/include/xdf.h")
++    file(GLOB _libs    "${_inst_dir}/lib/libxdf.a" "${_inst_dir}/lib64/libxdf.a")
++    file(COPY ${_headers} DESTINATION "${dest_dir}/include")
++    file(COPY ${_libs}    DESTINATION "${dest_dir}/lib")
++
++    # Clean up all temporary directories.
++    file(REMOVE_RECURSE "${_tmp_dir}" "${_bld_dir}" "${_inst_dir}")
++
++    message(STATUS "libxdf ${version} built and installed.")
++endfunction()
++
++# -- Helper: build libbiosig from source -------------------------------------
++function(_build_libbiosig_from_source version dest_dir)
++    set(_src_url     "https://sourceforge.net/projects/biosig/files/BioSig%20for%20C_C%2B%2B/src/biosig-${version}.src.tar.xz/download")
++    set(_src_archive "${dest_dir}/_libbiosig-${version}-src.tar.xz")
++    set(_tmp_dir     "${dest_dir}/_libbiosig-${version}-tmp")
++
++    message(STATUS "Downloading libbiosig ${version} source…")
++    file(DOWNLOAD "${_src_url}" "${_src_archive}"
++        SHOW_PROGRESS
++        STATUS _dl_status
++    )
++    list(GET _dl_status 0 _dl_code)
++    list(GET _dl_status 1 _dl_msg)
++    if(NOT _dl_code EQUAL 0)
++        file(REMOVE "${_src_archive}")
++        message(FATAL_ERROR "Download failed for ${_src_url}:\n  ${_dl_msg}")
++    endif()
++
++    message(STATUS "Extracting libbiosig source…")
++    file(MAKE_DIRECTORY "${_tmp_dir}")
++    file(ARCHIVE_EXTRACT INPUT "${_src_archive}" DESTINATION "${_tmp_dir}")
++    file(REMOVE "${_src_archive}")
++
++    # Source tarballs extract into a single subdirectory; find it.
++    file(GLOB _src_dirs LIST_DIRECTORIES true "${_tmp_dir}/*")
++    list(GET _src_dirs 0 _src_dir)
++
++    find_program(_sh NAMES sh bash REQUIRED)
++
++    message(STATUS "Configuring libbiosig…")
++    execute_process(
++        COMMAND "${_sh}" "${_src_dir}/configure"
++        WORKING_DIRECTORY "${_src_dir}"
++        RESULT_VARIABLE _cfg_result
++    )
++    if(NOT _cfg_result EQUAL 0)
++        message(FATAL_ERROR "libbiosig configure step failed (exit code ${_cfg_result})")
++    endif()
++
++    find_program(_make_exe NAMES make gmake REQUIRED)
++
++    # GCC 14 made implicit function declarations a hard error.  biosig4c++
++    # was written for older compilers and has two related problems:
++    #
++    # 1. win32/getline.c defines getline() before getdelim(), with no forward
++    #    declaration between them, so GCC sees an implicit declaration of
++    #    getdelim inside getline.  Fix: prepend a forward declaration.
++    #
++    # 2. Several other source files (e.g. t210/sopen_abf_read.c) call getline()
++    #    without including any header that declares it.  Fix: patch the
++    #    hand-written biosig4c++/Makefile to add the flag that downgrades the
++    #    error back to a warning, which is all older GCC ever emitted for this.
++    if(CMAKE_HOST_WIN32)
++        set(_getline_c "${_src_dir}/biosig4c++/win32/getline.c")
++        file(READ "${_getline_c}" _getline_content)
++        file(WRITE "${_getline_c}"
++            "#include <sys/types.h>\n"
++            "#include <stdio.h>\n"
++            "ssize_t getdelim(char **lineptr, size_t *n, int delim, FILE *stream);\n"
++            "${_getline_content}"
++        )
++
++        set(_biosig_mf "${_src_dir}/biosig4c++/Makefile")
++        file(READ "${_biosig_mf}" _mf_content)
++        string(REPLACE "-Wno-deprecated" "-Wno-deprecated -Wno-implicit-function-declaration"
++            _mf_content "${_mf_content}")
++        file(WRITE "${_biosig_mf}" "${_mf_content}")
++    endif()
++
++    message(STATUS "Building libbiosig…")
++    execute_process(
++        COMMAND "${_make_exe}" lib
++        WORKING_DIRECTORY "${_src_dir}"
++        RESULT_VARIABLE _bld_result
++    )
++    if(NOT _bld_result EQUAL 0)
++        message(FATAL_ERROR "libbiosig build step failed (exit code ${_bld_result})")
++    endif()
++
++    # Copy libbiosig.a and all public headers into the flat external/{lib,include}
++    # layout. make lib builds everything inside the biosig4c++ subdirectory.
++    file(COPY "${_src_dir}/biosig4c++/libbiosig.a" DESTINATION "${dest_dir}/lib")
++    file(GLOB _biosig_headers "${_src_dir}/biosig4c++/*.h")
++    file(COPY ${_biosig_headers} DESTINATION "${dest_dir}/include")
++
++    # Clean up the temporary directory.
++    file(REMOVE_RECURSE "${_tmp_dir}")
++
++    message(STATUS "libbiosig ${version} built and installed.")
++endfunction()
++
++# -- Build each library only when needed ------------------------------------
++file(MAKE_DIRECTORY "${DEPS_DIR}/include" "${DEPS_DIR}/lib")
++
++if(LIBXDF_VERSION_INSTALLED STREQUAL LIBXDF_VERSION)
++    message(STATUS "libxdf ${LIBXDF_VERSION} is already up to date — skipping.")
++else()
++    _build_libxdf_from_source("${LIBXDF_VERSION}" "${DEPS_DIR}")
++endif()
++
++if(LIBBIOSIG_VERSION_INSTALLED STREQUAL LIBBIOSIG_VERSION)
++    message(STATUS "libbiosig ${LIBBIOSIG_VERSION} is already up to date — skipping.")
++else()
++    _build_libbiosig_from_source("${LIBBIOSIG_VERSION}" "${DEPS_DIR}")
++endif()
++
++# -- Write the version stamp file --------------------------------------------
++# This file is read by CMakeLists.txt to verify that the correct versions
++# are present before configuring the build.
++file(WRITE "${_versions_file}"
++    "# Auto-generated by build_deps.cmake — do not edit manually.\n"
++    "set(LIBXDF_VERSION_INSTALLED    \"${LIBXDF_VERSION}\")\n"
++    "set(LIBBIOSIG_VERSION_INSTALLED \"${LIBBIOSIG_VERSION}\")\n"
++)
++
++message(STATUS "")
++message(STATUS "Dependencies ready. You can now configure the build:")
++message(STATUS "  cmake -S . -B build")
+diff --git a/sigviewer.pro b/sigviewer.pro
+deleted file mode 100644
+index 5d16122..0000000
+--- a/sigviewer.pro
++++ /dev/null
+@@ -1,81 +0,0 @@
+-TEMPLATE = app
+-DESTDIR = bin
+-TARGET = sigviewer
+-
+-VERSION_MAJOR = 0
+-VERSION_MINOR = 6
+-VERSION_BUILD = 4
+-
+-DEFINES += \
+-    "VERSION_MAJOR=$$VERSION_MAJOR" \
+-    "VERSION_MINOR=$$VERSION_MINOR" \
+-    "VERSION_BUILD=$$VERSION_BUILD"
+-
+-QT += core gui widgets xml
+-
+-BUILD_DIR = $$PWD/tmp
+-TARGET_DIR = $$PWD/bin
+-
+-CONFIG(debug, debug|release) {
+-    DEFINES -= QT_NO_DEBUG_OUTPUT
+-    DESTDIR = $$TARGET_DIR/debug
+-    OBJECTS_DIR = $$BUILD_DIR/debug
+-    MOC_DIR = $$BUILD_DIR/debug
+-    RCC_DIR = $$BUILD_DIR/debug
+-    UI_DIR = $$BUILD_DIR/debug
+-}
+-CONFIG(release, debug|release) {
+-    DEFINES += QT_NO_DEBUG_OUTPUT
+-    DESTDIR = $$TARGET_DIR/release
+-    OBJECTS_DIR = $$BUILD_DIR/release
+-    MOC_DIR = $$BUILD_DIR/release
+-    RCC_DIR = $$BUILD_DIR/release
+-    UI_DIR = $$BUILD_DIR/release
+-}
+-
+-CONFIG += warn_on link_prl qt thread c++17
+-
+-macx {
+-    QMAKE_MACOSX_DEPLOYMENT_TARGET = 11
+-    LIBS += -liconv
+-}
+-
+-INCLUDEPATH += \
+-    $$PWD/external/include \
+-    $$PWD/src
+-
+-LIBS += \
+-    -L$$PWD/external/lib \
+-    -lbiosig -lxdf
+-
+-RESOURCES = $$PWD/src/src.qrc
+-win32:RC_FILE = $$PWD/src/src.rc
+-ICON = $$PWD/src/sigviewer.icns
+-
+-TRANSLATIONS += \
+-    $$PWD/src/translations/sigviewer_de.ts \
+-    $$PWD/src/translations/sigviewer_en.ts
+-
+-include($$PWD/src/base/base.pri)
+-include($$PWD/src/signal_processing/signal_processing.pri)
+-include($$PWD/src/file_handling_impl/file_handling_impl.pri)
+-include($$PWD/src/file_handling/file_handling.pri)
+-include($$PWD/src/gui/gui.pri)
+-include($$PWD/src/gui_impl/gui_impl.pri)
+-include($$PWD/src/editing_commands/editing_commands.pri)
+-include($$PWD/src/commands/commands.pri)
+-include($$PWD/src/tests/tests.pri)
+-
+-HEADERS += \
+-    $$PWD/src/application_context_impl.h \
+-    $$PWD/src/command_executer.h \
+-    $$PWD/src/file_context.h \
+-    $$PWD/src/tab_context.h
+-
+-SOURCES += \
+-    $$PWD/src/main.cpp \
+-    $$PWD/src/application_context_impl.cpp \
+-    $$PWD/src/file_context.cpp \
+-    $$PWD/src/tab_context.cpp
+-
+-QMAKE_CFLAGS += -std=c99
+diff --git a/src/base/base.pri b/src/base/base.pri
+deleted file mode 100644
+index ba2a3ca..0000000
+--- a/src/base/base.pri
++++ /dev/null
+@@ -1,19 +0,0 @@
+-HEADERS += \
+-    $$PWD/application_states.h \
+-    $$PWD/data_block.h \
+-    $$PWD/exception.h \
+-    $$PWD/file_states.h \
+-    $$PWD/fixed_data_block.h \
+-    $$PWD/math_utils.h \
+-    $$PWD/signal_channel.h \
+-    $$PWD/signal_event.h \
+-    $$PWD/sigviewer_user_types.h \
+-    $$PWD/tab_states.h
+-
+-SOURCES += \
+-    $$PWD/data_block.cpp \
+-    $$PWD/exception.cpp \
+-    $$PWD/fixed_data_block.cpp \
+-    $$PWD/math_utils.cpp \
+-    $$PWD/signal_channel.cpp \
+-    $$PWD/signal_event.cpp
+diff --git a/src/commands/commands.pri b/src/commands/commands.pri
+deleted file mode 100644
+index 62d29dd..0000000
+--- a/src/commands/commands.pri
++++ /dev/null
+@@ -1,7 +0,0 @@
+-HEADERS += \
+-    $$PWD/convert_file_command.h \
+-    $$PWD/open_file_command.h
+-
+-SOURCES += \
+-    $$PWD/convert_file_command.cpp \
+-    $$PWD/open_file_command.cpp
+diff --git a/src/editing_commands/editing_commands.pri b/src/editing_commands/editing_commands.pri
+deleted file mode 100644
+index 908a4b5..0000000
+--- a/src/editing_commands/editing_commands.pri
++++ /dev/null
+@@ -1,15 +0,0 @@
+-HEADERS += \
+-    $$PWD/change_channel_undo_command.h \
+-    $$PWD/change_type_undo_command.h \
+-    $$PWD/delete_event_undo_command.h \
+-    $$PWD/macro_undo_command.h \
+-    $$PWD/new_event_undo_command.h \
+-    $$PWD/resize_event_undo_command.h
+-
+-SOURCES += \
+-    $$PWD/change_channel_undo_command.cpp \
+-    $$PWD/change_type_undo_command.cpp \
+-    $$PWD/delete_event_undo_command.cpp \
+-    $$PWD/macro_undo_command.cpp \
+-    $$PWD/new_event_undo_command.cpp \
+-    $$PWD/resize_event_undo_command.cpp
+diff --git a/src/file_handling/channel_manager.cpp b/src/file_handling/channel_manager.cpp
+index 674797c..8f419ec 100644
+--- a/src/file_handling/channel_manager.cpp
++++ b/src/file_handling/channel_manager.cpp
+@@ -65,7 +65,7 @@ float64 ChannelManager::getMinValue (std::set<ChannelID> const& channels) const
+     if (!min_max_initialized_)
+         initMinMax();
+     float64 min = std::numeric_limits<float64>::max();
+-    foreach (ChannelID channel, channels)
++    for (const auto channel : channels)
+         min = std::min (min, min_values_[channel]);
+     return min;
+ }
+@@ -77,7 +77,7 @@ float64 ChannelManager::getMaxValue (std::set<ChannelID> const& channels) const
+         initMinMax();
+ 
+     float64 max = std::numeric_limits<float64>::min();
+-    foreach (ChannelID channel, channels)
++    for (const auto channel : channels)
+         max = std::max (max, max_values_[channel]);
+     return max;
+ }
+@@ -111,7 +111,7 @@ void ChannelManager::initMinMax () const
+ {
+     if (min_max_initialized_)
+         return;
+-    foreach (ChannelID id, getChannels())
++    for (const auto id : getChannels())
+     {
+         QSharedPointer<DataBlock const> data = getData (id, 0, getNumberSamples ());
+         max_values_[id] = data->getMax ();
+diff --git a/src/file_handling/file_handling.pri b/src/file_handling/file_handling.pri
+deleted file mode 100644
+index 6ae9f38..0000000
+--- a/src/file_handling/file_handling.pri
++++ /dev/null
+@@ -1,16 +0,0 @@
+-HEADERS += \
+-    $$PWD/basic_header.h \
+-    $$PWD/channel_manager.h \
+-    $$PWD/event_manager.h \
+-    $$PWD/file_handler_factory.h \
+-    $$PWD/file_signal_reader.h \
+-    $$PWD/file_signal_reader_factory.h \
+-    $$PWD/file_signal_writer.h \
+-    $$PWD/file_signal_writer_factory.h
+-
+-SOURCES += \
+-    $$PWD/basic_header.cpp \
+-    $$PWD/channel_manager.cpp \
+-    $$PWD/file_signal_reader_factory.cpp \
+-    $$PWD/file_signal_writer_factory.cpp \
+-    $$PWD/file_signal_reader.cpp
+diff --git a/src/file_handling_impl/biosig_writer.cpp b/src/file_handling_impl/biosig_writer.cpp
+index 83f2637..d20a2f6 100644
+--- a/src/file_handling_impl/biosig_writer.cpp
++++ b/src/file_handling_impl/biosig_writer.cpp
+@@ -52,7 +52,7 @@ QString BioSigWriter::saveEventsToSignalFile (QSharedPointer<EventManager const>
+ 
+ 
+     QList<EventID> events;
+-    foreach (EventType type, types)
++    for (const auto type : types)
+         events.append(event_manager->getEvents(type));
+ 
+     unsigned number_events = events.size();
+diff --git a/src/file_handling_impl/event_manager_impl.cpp b/src/file_handling_impl/event_manager_impl.cpp
+index a3f8bef..34828d6 100644
+--- a/src/file_handling_impl/event_manager_impl.cpp
++++ b/src/file_handling_impl/event_manager_impl.cpp
+@@ -29,7 +29,7 @@ EventManagerImpl::EventManagerImpl (FileSignalReader const& reader)
+                            QSharedPointer<QMutex> (
+                                    new QMutex));
+ 
+-        position_event_map_.insertMulti (signal_events[index]->getPosition (), next_free_id_);
++        position_event_map_.insert (signal_events[index]->getPosition (), next_free_id_);
+         if (!event_table_reader_.entryExists (signal_events[index]->getType()))
+             event_table_reader_.addEntry (signal_events[index]->getType());
+ 
+@@ -83,7 +83,7 @@ void EventManagerImpl::updateAndUnlockEvent (EventID id)
+         return;
+     position_event_map_.remove (temp_event_position_map_[id], id);
+     temp_event_position_map_.remove (id);
+-    position_event_map_.insertMulti (event_map_[id]->getPosition (), id);
++    position_event_map_.insert (event_map_[id]->getPosition (), id);
+     mutex_map_[id]->unlock ();
+     emit eventChanged (id);
+     emit changed ();
+@@ -107,7 +107,7 @@ QSharedPointer<SignalEvent const> EventManagerImpl::createEvent (
+             new SignalEvent(pos, type, sample_rate_, stream_id, channel_id, duration, id));
+     event_map_[id] = new_event;
+     mutex_map_[id] = QSharedPointer<QMutex> (new QMutex);
+-    position_event_map_.insertMulti (pos, id);
++    position_event_map_.insert (pos, id);
+ 
+     emit eventCreated (new_event);
+     emit changed ();
+diff --git a/src/file_handling_impl/event_table_file_reader.cpp b/src/file_handling_impl/event_table_file_reader.cpp
+index be82d9c..40bc8d4 100644
+--- a/src/file_handling_impl/event_table_file_reader.cpp
++++ b/src/file_handling_impl/event_table_file_reader.cpp
+@@ -34,14 +34,14 @@ bool EventTableFileReader::load()
+     char g[10];
+     uint16_t k;
+     for (k = 0; EventCodeGroups[k].groupid < 0xffff; k++) {
+-        sprintf(g, "0x%04x", EventCodeGroups[k].groupid);
++        snprintf(g, sizeof(g), "0x%04x", EventCodeGroups[k].groupid);
+         QString group_id = QString(g);
+         group_id2name_[group_id] = QString(EventCodeGroups[k].GroupDescription);
+         event_group_ids_ << group_id;
+     }
+     EventItem item;
+     for (k = 0; ETD[k].typ ; k++) {
+-        sprintf(g, "0x%04x", ETD[k].groupid);
++        snprintf(g, sizeof(g), "0x%04x", ETD[k].groupid);
+         QString group_id = QString(g);
+         item.name     =  QString(ETD[k].desc);
+         item.group_id = group_id;
+diff --git a/src/file_handling_impl/evt_writer.cpp b/src/file_handling_impl/evt_writer.cpp
+index 61f422b..037abc1 100644
+--- a/src/file_handling_impl/evt_writer.cpp
++++ b/src/file_handling_impl/evt_writer.cpp
+@@ -53,7 +53,7 @@ QString EVTWriter::save(QSharedPointer<FileContext const> file_context,
+ {
+     QSharedPointer<EventManager const> event_manager = file_context->getEventManager();
+     QList<EventID> events;
+-    foreach (EventType type, types)
++    for (const auto type : types)
+         events.append(event_manager->getEvents(type));
+     unsigned number_events = events.size();
+ 
+diff --git a/src/file_handling_impl/file_handling_impl.pri b/src/file_handling_impl/file_handling_impl.pri
+deleted file mode 100644
+index 7b9b9f9..0000000
+--- a/src/file_handling_impl/file_handling_impl.pri
++++ /dev/null
+@@ -1,20 +0,0 @@
+-HEADERS += \
+-    $$PWD/biosig_basic_header.h \
+-    $$PWD/biosig_reader.h \
+-    $$PWD/biosig_writer.h \
+-    $$PWD/channel_manager_impl.h \
+-    $$PWD/event_manager_impl.h \
+-    $$PWD/event_table_file_reader.h \
+-    $$PWD/evt_writer.h \
+-    $$PWD/file_handler_factory_registrator.h \
+-    $$PWD/xdf_reader.h
+-
+-SOURCES += \
+-    $$PWD/biosig_basic_header.cpp \
+-    $$PWD/biosig_reader.cpp \
+-    $$PWD/biosig_writer.cpp \
+-    $$PWD/channel_manager_impl.cpp \
+-    $$PWD/event_manager_impl.cpp \
+-    $$PWD/event_table_file_reader.cpp \
+-    $$PWD/evt_writer.cpp \
+-    $$PWD/xdf_reader.cpp
+diff --git a/src/file_handling_impl/gdf/gdf_file_signal_writer.cpp b/src/file_handling_impl/gdf/gdf_file_signal_writer.cpp
+index 017efe0..0b9ab4a 100644
+--- a/src/file_handling_impl/gdf/gdf_file_signal_writer.cpp
++++ b/src/file_handling_impl/gdf/gdf_file_signal_writer.cpp
+@@ -68,7 +68,7 @@ QString GDFFileSignalWriter::saveEventsToSignalFile (QSharedPointer<EventManager
+     event_header->setSamplingRate (event_sampling_rate);
+ 
+     QList<EventID> events;
+-    foreach (EventType type, types)
++    for (const auto type : types)
+         events.append(event_manager->getEvents(type));
+ 
+     for (int index = 0; index < events.size(); index++)
+@@ -105,7 +105,7 @@ QString GDFFileSignalWriter::save (QSharedPointer<FileContext const> file_contex
+ 
+     ChannelManager const& channel_manager = file_context->getChannelManager();
+ 
+-    foreach (ChannelID channel, channel_manager.getChannels())
++    for (const auto channel : channel_manager.getChannels())
+     {
+         writer.createSignal (channel);
+         writer.getSignalHeader(channel).set_label (channel_manager.getChannelLabel (channel).toStdString());
+@@ -146,7 +146,7 @@ QString GDFFileSignalWriter::save (QSharedPointer<FileContext const> file_contex
+         QString progressbar_string = "Writing samples...";
+         for (unsigned sample_index = 0; sample_index < channel_manager.getNumberSamples(); sample_index++)
+         {
+-            foreach (ChannelID channel_id, channel_manager.getChannels())
++            for (const auto channel_id : channel_manager.getChannels())
+             {
+                 writer.addSamplePhys (channel_id, (*(channel_manager.getData (channel_id, sample_index, 1)))[0]);
+             }
+diff --git a/src/gui/color_manager.cpp b/src/gui/color_manager.cpp
+index 7f12dae..4b9d238 100644
+--- a/src/gui/color_manager.cpp
++++ b/src/gui/color_manager.cpp
+@@ -197,9 +197,11 @@ void ColorManager::loadDefaultEventColors ()
+ {
+     QFile color_settings_file (":/color_settings.xml");
+     QDomDocument color_doc;
+-    QString error_msg;
+-    int error_line;
+-    color_doc.setContent (&color_settings_file, true, &error_msg, &error_line);
++#if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)
++    color_doc.setContent(&color_settings_file, QDomDocument::ParseOption::UseNamespaceProcessing);
++#else
++    color_doc.setContent(&color_settings_file, true);
++#endif
+     QDomElement root = color_doc.documentElement();
+ 
+     QDomNodeList default_elements = root.elementsByTagName("default");
+diff --git a/src/gui/gui.pri b/src/gui/gui.pri
+deleted file mode 100644
+index bdb9294..0000000
+--- a/src/gui/gui.pri
++++ /dev/null
+@@ -1,22 +0,0 @@
+-HEADERS += \
+-    $$PWD/application_context.h \
+-    $$PWD/background_processes.h \
+-    $$PWD/color_manager.h \
+-    $$PWD/event_view.h \
+-    $$PWD/gui_action_command.h \
+-    $$PWD/gui_action_factory.h \
+-    $$PWD/gui_action_factory_registrator.h \
+-    $$PWD/main_window_model.h \
+-    $$PWD/progress_bar.h \
+-    $$PWD/signal_view_settings.h \
+-    $$PWD/signal_visualisation_model.h \
+-    $$PWD/signal_visualisation_modes.h \
+-    $$PWD/signal_visualisation_view.h
+-
+-SOURCES += \
+-    $$PWD/background_processes.cpp \
+-    $$PWD/color_manager.cpp \
+-    $$PWD/gui_action_command.cpp \
+-    $$PWD/gui_action_factory.cpp \
+-    $$PWD/signal_view_settings.cpp \
+-    $$PWD/signal_visualisation_model.cpp
+diff --git a/src/gui/gui_action_command.cpp b/src/gui/gui_action_command.cpp
+index ecf702a..4f78169 100644
+--- a/src/gui/gui_action_command.cpp
++++ b/src/gui/gui_action_command.cpp
+@@ -208,9 +208,10 @@ bool GuiActionCommand::disableIfNoSignalIsVisualised (QStringList const &actions
+ {
+     bool no_signal_is_visualised = currentVisModel().isNull();
+ 
+-    if (no_signal_is_visualised)
+-        foreach (QString action, actions)
++    if (no_signal_is_visualised) {
++        for (const auto& action : actions)
+             action_map_[action]->setDisabled (no_signal_is_visualised);
++    }
+ 
+     return no_signal_is_visualised;
+ }
+diff --git a/src/gui_impl/commands/commands.pri b/src/gui_impl/commands/commands.pri
+deleted file mode 100644
+index 9d0d52c..0000000
+--- a/src/gui_impl/commands/commands.pri
++++ /dev/null
+@@ -1,25 +0,0 @@
+-HEADERS += \
+-    $$PWD/adapt_channel_view_gui_command.h \
+-    $$PWD/adapt_event_view_gui_command.h \
+-    $$PWD/close_file_gui_command.h \
+-    $$PWD/event_editing_gui_command.h \
+-    $$PWD/help_gui_command.h \
+-    $$PWD/mouse_mode_gui_command.h \
+-    $$PWD/open_file_gui_command.h \
+-    $$PWD/save_gui_command.h \
+-    $$PWD/signal_processing_gui_command.h \
+-    $$PWD/undo_redo_gui_command.h \
+-    $$PWD/zoom_gui_command.h
+-
+-SOURCES += \
+-    $$PWD/adapt_channel_view_gui_command.cpp \
+-    $$PWD/adapt_event_view_gui_command.cpp \
+-    $$PWD/close_file_gui_command.cpp \
+-    $$PWD/event_editing_gui_command.cpp \
+-    $$PWD/help_gui_command.cpp \
+-    $$PWD/mouse_mode_gui_command.cpp \
+-    $$PWD/open_file_gui_command.cpp \
+-    $$PWD/save_gui_command.cpp \
+-    $$PWD/signal_processing_gui_command.cpp \
+-    $$PWD/undo_redo_gui_command.cpp \
+-    $$PWD/zoom_gui_command.cpp
+diff --git a/src/gui_impl/commands/save_gui_command.cpp b/src/gui_impl/commands/save_gui_command.cpp
+index 3aeeabf..68ae184 100644
+--- a/src/gui_impl/commands/save_gui_command.cpp
++++ b/src/gui_impl/commands/save_gui_command.cpp
+@@ -340,8 +340,8 @@ void SaveGuiCommand::exportEventsToCSV ()
+                 ->getCurrentFileContext()->getEventManager();
+ 
+         struct row {
+-            unsigned long pos;
+-            unsigned long dur;
++            size_t pos;
++            size_t dur;
+             int chan;
+             int id;
+             QString name;
+diff --git a/src/gui_impl/commands/signal_processing_gui_command.cpp b/src/gui_impl/commands/signal_processing_gui_command.cpp
+index 0bba8d5..833dfc5 100644
+--- a/src/gui_impl/commands/signal_processing_gui_command.cpp
++++ b/src/gui_impl/commands/signal_processing_gui_command.cpp
+@@ -94,7 +94,7 @@ void SignalProcessingGuiCommand::calculateMeanAndStandardDeviation ()
+     processed_channel_manager->setXAxisUnitLabel(channel_manager.getXAxisUnitLabel());
+     ChannelID new_channel_id = 0;
+     QList<EventID> events (event_manager->getEvents(event_dialog->getSelectedEventType ()));
+-    foreach (ChannelID channel_id, event_dialog->getSelectedChannels ())
++    for (const auto channel_id : event_dialog->getSelectedChannels ())
+     {
+         std::list<QSharedPointer<DataBlock const> > data;
+ 
+@@ -154,7 +154,7 @@ void SignalProcessingGuiCommand::calculatePowerSpectrum ()
+ 
+     ProgressBar::instance().initAndShow (event_dialog->getSelectedChannels ().size(), tr("Fourier Transformation"),
+                                          applicationContext());
+-    foreach (ChannelID channel_id, event_dialog->getSelectedChannels ())
++    for (const auto channel_id : event_dialog->getSelectedChannels ())
+     {
+         ProgressBar::instance().increaseValue (1, channel_manager.getChannelLabel(channel_id));
+         std::list<QSharedPointer<DataBlock const> > data;
+diff --git a/src/gui_impl/commands/zoom_gui_command.cpp b/src/gui_impl/commands/zoom_gui_command.cpp
+index c1f40cd..3de49b7 100644
+--- a/src/gui_impl/commands/zoom_gui_command.cpp
++++ b/src/gui_impl/commands/zoom_gui_command.cpp
+@@ -122,15 +122,15 @@ void ZoomGuiCommand::init ()
+ 
+ 
+     QList<QKeySequence> zoomInVertical;
+-    zoomInVertical << QKeySequence::ZoomIn << Qt::CTRL + Qt::Key_Equal;
++    zoomInVertical << QKeySequence::ZoomIn << (Qt::CTRL | Qt::Key_Equal);
+     getQAction(ZOOM_IN_VERTICAL_())->setShortcuts(zoomInVertical);
+ 
+     QList<QKeySequence> zoomInHorizontal;
+-    zoomInHorizontal << Qt::ALT + Qt::Key_Plus << Qt::ALT + Qt::Key_Equal;
++    zoomInHorizontal << (Qt::ALT | Qt::Key_Plus) << (Qt::ALT | Qt::Key_Equal);
+     getQAction(ZOOM_IN_HORIZONTAL_())->setShortcuts(zoomInHorizontal);
+ 
+     setShortcut (ZOOM_OUT_VERTICAL_(), QKeySequence::ZoomOut);
+-    setShortcut (ZOOM_OUT_HORIZONTAL_(), Qt::ALT + Qt::Key_Minus);
++    setShortcut (ZOOM_OUT_HORIZONTAL_(), Qt::ALT | Qt::Key_Minus);
+ 
+     resetActionTriggerSlot (GOTO_(), SLOT(goTo()));
+     resetActionTriggerSlot (ZOOM_IN_VERTICAL_(), SLOT(zoomInVertical()));
+diff --git a/src/gui_impl/dialogs/channel_selection_dialog.cpp b/src/gui_impl/dialogs/channel_selection_dialog.cpp
+index ed2747f..f0d9558 100644
+--- a/src/gui_impl/dialogs/channel_selection_dialog.cpp
++++ b/src/gui_impl/dialogs/channel_selection_dialog.cpp
+@@ -105,7 +105,7 @@ ChannelSelectionDialog::ChannelSelectionDialog(ChannelManager const& channel_man
+     else
+     {
+         int row = 0;
+-        foreach (ChannelID id, channel_manager_.getChannels())
++        for (const auto id : channel_manager_.getChannels())
+         {
+             QTreeWidgetItem* channelItem = new QTreeWidgetItem (ui_.treeWidget);
+ 
+diff --git a/src/gui_impl/dialogs/dialogs.pri b/src/gui_impl/dialogs/dialogs.pri
+deleted file mode 100644
+index 0b27ba5..0000000
+--- a/src/gui_impl/dialogs/dialogs.pri
++++ /dev/null
+@@ -1,23 +0,0 @@
+-HEADERS += \
+-    $$PWD/basic_header_info_dialog.h \
+-    $$PWD/channel_selection_dialog.h \
+-    $$PWD/event_time_selection_dialog.h \
+-    $$PWD/event_types_selection_dialog.h \
+-    $$PWD/scale_channel_dialog.h \
+-    $$PWD/resampling_dialog.h
+-
+-SOURCES += \
+-    $$PWD/basic_header_info_dialog.cpp \
+-    $$PWD/channel_selection_dialog.cpp \
+-    $$PWD/event_time_selection_dialog.cpp \
+-    $$PWD/event_types_selection_dialog.cpp \
+-    $$PWD/scale_channel_dialog.cpp \
+-    $$PWD/resampling_dialog.cpp
+-
+-FORMS += \
+-    $$PWD/about_dialog.ui \
+-    $$PWD/channel_dialog.ui \
+-    $$PWD/event_time_selection_dialog.ui \
+-    $$PWD/event_type_selection_dialog.ui \
+-    $$PWD/scale_channel_dialog.ui \
+-    $$PWD/resampling_dialog.ui
+diff --git a/src/gui_impl/dialogs/event_time_selection_dialog.cpp b/src/gui_impl/dialogs/event_time_selection_dialog.cpp
+index 5970204..180c8e2 100644
+--- a/src/gui_impl/dialogs/event_time_selection_dialog.cpp
++++ b/src/gui_impl/dialogs/event_time_selection_dialog.cpp
+@@ -24,13 +24,13 @@ EventTimeSelectionDialog::EventTimeSelectionDialog (std::set<EventType> const& s
+ {
+     ui_.setupUi (this);
+ 
+-    foreach (ChannelID channel_id, shown_channels)
++    for (const auto channel_id : shown_channels)
+     {
+         QListWidgetItem* item = new QListWidgetItem (channel_manager.getChannelLabel(channel_id), ui_.list_widget_);
+         item->setData (Qt::UserRole, channel_id);
+     }
+ 
+-    foreach (EventType event_type, shown_event_types_)
++    for (const auto event_type : shown_event_types_)
+     {
+         if (event_manager_->getEvents (event_type).count ())
+             ui_.event_combo_box_->addItem (event_manager_->getNameOfEventType(event_type), QVariant(event_type));
+diff --git a/src/gui_impl/dialogs/event_types_selection_dialog.cpp b/src/gui_impl/dialogs/event_types_selection_dialog.cpp
+index f84c622..7a1ff32 100644
+--- a/src/gui_impl/dialogs/event_types_selection_dialog.cpp
++++ b/src/gui_impl/dialogs/event_types_selection_dialog.cpp
+@@ -52,7 +52,7 @@ void EventTypesSelectionDialog::buildTree (bool only_existing_events)
+ 
+     if (event_manager_->getFileType().startsWith("xdf", Qt::CaseInsensitive))
+     {
+-        foreach (EventType event_type, event_manager_->getEventTypes ())
++        for (const auto event_type : event_manager_->getEventTypes ())
+         {
+             if (only_existing_events && !existing_types.count(event_type))
+                 continue;
+@@ -93,13 +93,13 @@ void EventTypesSelectionDialog::buildTree (bool only_existing_events)
+     {
+         QMap<QString, QTreeWidgetItem*> group_id2list_item;
+ 
+-        foreach (QString group_id, event_manager_->getEventTypeGroupIDs())
++        for (const auto& group_id : event_manager_->getEventTypeGroupIDs())
+         {
+             QString group_name = group_id;
+             // TODO: event_table_file_reader.getEventGroupName(*group_it);
+ 
+             bool show_group = !only_existing_events;
+-            foreach (EventType group_type, event_manager_->getEventTypes (group_id))
++            for (const auto group_type : event_manager_->getEventTypes (group_id))
+                 if (existing_types.count(group_type) && only_existing_events)
+                     show_group = true;
+ 
+@@ -113,7 +113,7 @@ void EventTypesSelectionDialog::buildTree (bool only_existing_events)
+                 group_item->setExpanded (true);
+                 group_id2list_item[group_id] = group_item;
+ 
+-                foreach (EventType event_type, event_manager_->getEventTypes (group_id))
++                for (const auto event_type : event_manager_->getEventTypes (group_id))
+                 {
+                     if (only_existing_events && !existing_types.count(event_type))
+                         continue;
+diff --git a/src/gui_impl/event_table/event_table.pri b/src/gui_impl/event_table/event_table.pri
+deleted file mode 100644
+index 9d2a6ec..0000000
+--- a/src/gui_impl/event_table/event_table.pri
++++ /dev/null
+@@ -1,11 +0,0 @@
+-HEADERS += \
+-    $$PWD/event_table_view_model.h \
+-    $$PWD/event_table_widget.h
+-
+-
+-SOURCES += \
+-    $$PWD/event_table_view_model.cpp \
+-    $$PWD/event_table_widget.cpp
+-
+-FORMS += \
+-    $$PWD/event_table_widget.ui
+diff --git a/src/gui_impl/gui_helper_functions.cpp b/src/gui_impl/gui_helper_functions.cpp
+index 23ab6f9..397eb1d 100644
+--- a/src/gui_impl/gui_helper_functions.cpp
++++ b/src/gui_impl/gui_helper_functions.cpp
+@@ -218,7 +218,7 @@ std::set<ChannelID> selectChannels (ChannelManager const& channel_manager,
+ 
+     bool empty_selection = (pre_selected_channels.size () == 0);
+ 
+-    foreach (ChannelID channel_id, channel_manager.getChannels())
++    for (const auto channel_id : channel_manager.getChannels())
+     {
+         bool show_channel = (empty_selection ||
+                              (pre_selected_channels.count(channel_id) > 0));
+@@ -232,7 +232,7 @@ std::set<ChannelID> selectChannels (ChannelManager const& channel_manager,
+         return pre_selected_channels;
+ 
+     std::set<ChannelID> selected_channels;
+-    foreach (ChannelID channel_id, channel_manager.getChannels())
++    for (const auto channel_id : channel_manager.getChannels())
+     {
+         if (channel_dialog.isSelected (channel_id))
+             selected_channels.insert (channel_id);
+diff --git a/src/gui_impl/gui_impl.pri b/src/gui_impl/gui_impl.pri
+deleted file mode 100644
+index 5e10e45..0000000
+--- a/src/gui_impl/gui_impl.pri
++++ /dev/null
+@@ -1,23 +0,0 @@
+-HEADERS += \
+-    $$PWD/gui_helper_functions.h \
+-    $$PWD/main_window.h \
+-    $$PWD/main_window_model_impl.h \
+-    $$PWD/processed_signal_channel_manager.h \
+-    $$PWD/signal_browser_mouse_handling.h \
+-    $$PWD/select_shown_channels_dialog.h
+-
+-SOURCES += \
+-    $$PWD/gui_helper_functions.cpp \
+-    $$PWD/main_window.cpp \
+-    $$PWD/main_window_model_impl.cpp \
+-    $$PWD/processed_signal_channel_manager.cpp \
+-    $$PWD/select_shown_channels_dialog.cpp \
+-    $$PWD/signal_browser_mouse_handling.cpp
+-
+-FORMS += \
+-    $$PWD/info_widgets/power_spectrum_info_widget.ui
+-
+-include($$PWD/commands/commands.pri)
+-include($$PWD/dialogs/dialogs.pri)
+-include($$PWD/event_table/event_table.pri)
+-include($$PWD/signal_browser/signal_browser.pri)
+diff --git a/src/gui_impl/signal_browser/event_creation_widget.cpp b/src/gui_impl/signal_browser/event_creation_widget.cpp
+index df49af3..42269ac 100644
+--- a/src/gui_impl/signal_browser/event_creation_widget.cpp
++++ b/src/gui_impl/signal_browser/event_creation_widget.cpp
+@@ -74,7 +74,7 @@ void EventCreationWidget::updateShownEventTypes (std::set<EventType> const& show
+     setSelfUpdating (true);
+     ui_.type_combobox_->clear ();
+     int current_index = 0;
+-    foreach (EventType type, shown_event_types)
++    for (const auto type : shown_event_types)
+     {
+         ui_.type_combobox_->addItem (event_manager_->getNameOfEventType (type),
+                                      QVariant (type));
+diff --git a/src/gui_impl/signal_browser/event_editing_widget.cpp b/src/gui_impl/signal_browser/event_editing_widget.cpp
+index 3cc497a..84a3634 100644
+--- a/src/gui_impl/signal_browser/event_editing_widget.cpp
++++ b/src/gui_impl/signal_browser/event_editing_widget.cpp
+@@ -63,7 +63,7 @@ void EventEditingWidget::updateShownEventTypes (std::set<EventType> const& shown
+     setSelfUpdating (true);
+ 
+     ui_.type_combobox_->clear ();
+-    foreach (EventType type, shown_event_types)
++    for (const auto type : shown_event_types)
+         ui_.type_combobox_->addItem (event_manager_->getNameOfEventType (type),
+                                      QVariant (type));
+ 
+diff --git a/src/gui_impl/signal_browser/signal_browser.pri b/src/gui_impl/signal_browser/signal_browser.pri
+deleted file mode 100644
+index 25c106a..0000000
+--- a/src/gui_impl/signal_browser/signal_browser.pri
++++ /dev/null
+@@ -1,33 +0,0 @@
+-HEADERS += \
+-    $$PWD/adapt_browser_view_widget.h \
+-    $$PWD/event_context_menu.h \
+-    $$PWD/event_creation_widget.h \
+-    $$PWD/event_editing_widget.h \
+-    $$PWD/event_graphics_item.h \
+-    $$PWD/label_widget.h \
+-    $$PWD/signal_browser_graphics_view.h \
+-    $$PWD/signal_browser_model_4.h \
+-    $$PWD/signal_browser_view.h \
+-    $$PWD/signal_graphics_item.h \
+-    $$PWD/signal_grid_graphics_item.h \
+-    $$PWD/x_axis_widget_4.h \
+-    $$PWD/y_axis_widget_4.h
+-
+-SOURCES += \
+-    $$PWD/adapt_browser_view_widget.cpp \
+-    $$PWD/event_context_menu.cpp \
+-    $$PWD/event_creation_widget.cpp \
+-    $$PWD/event_editing_widget.cpp \
+-    $$PWD/event_graphics_item.cpp \
+-    $$PWD/label_widget.cpp \
+-    $$PWD/signal_browser_model_4.cpp \
+-    $$PWD/signal_browser_view.cpp \
+-    $$PWD/signal_graphics_item.cpp \
+-    $$PWD/signal_grid_graphics_item.cpp \
+-    $$PWD/x_axis_widget_4.cpp \
+-    $$PWD/y_axis_widget_4.cpp
+-
+-FORMS += \
+-    $$PWD/adapt_browser_view_widget.ui \
+-    $$PWD/event_creation_widget.ui \
+-    $$PWD/event_editing_widget.ui
+diff --git a/src/gui_impl/signal_browser/signal_browser_model_4.cpp b/src/gui_impl/signal_browser/signal_browser_model_4.cpp
+index e3d5d2b..da7a60f 100644
+--- a/src/gui_impl/signal_browser/signal_browser_model_4.cpp
++++ b/src/gui_impl/signal_browser/signal_browser_model_4.cpp
+@@ -119,7 +119,7 @@ void SignalBrowserModel::setShownChannels (std::set<ChannelID> const&
+ 
+     getSignalViewSettings()->setChannelHeight (std::max<unsigned>(120, new_channel_height));
+ 
+-    foreach (ChannelID channel, new_shown_channels)
++    for (const auto channel : new_shown_channels)
+     {
+         ProgressBar::instance().increaseValue (1, tr("Creating view..."));
+         if (channel2signal_item_.count (channel) == 0)
+diff --git a/src/gui_impl/signal_browser/signal_graphics_item.cpp b/src/gui_impl/signal_browser/signal_graphics_item.cpp
+index ae330dd..aab3dfe 100644
+--- a/src/gui_impl/signal_browser/signal_graphics_item.cpp
++++ b/src/gui_impl/signal_browser/signal_graphics_item.cpp
+@@ -395,7 +395,7 @@ void SignalGraphicsItem::hoverMoveEvent (QGraphicsSceneHoverEvent* event)
+     std::set<EventID> events = event_manager_->getEventsAt (sample_pos, id_);
+     std::set<EventType> shown_types = signal_browser_model_.getShownEventTypes();
+     QString event_string;
+-    foreach (EventID event, events)
++    for (const auto event : events)
+     {
+         QSharedPointer<SignalEvent const> signal_event = event_manager_->getEvent(event);
+         if (shown_types.count(signal_event->getType()))
+diff --git a/src/main.cpp b/src/main.cpp
+index c00d128..e623fcc 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -28,7 +28,7 @@ int main(int argc, char* argv[])
+     #endif
+ 
+     QTranslator translator;
+-    if (translator.load(QLocale::system(), QStringLiteral("sigviewer"), QStringLiteral("_"), QLibraryInfo::location(QLibraryInfo::TranslationsPath)))
++    if (translator.load(QLocale::system(), QStringLiteral("sigviewer"), QStringLiteral("_"), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+     {
+         QCoreApplication::installTranslator(&translator);
+     }
+diff --git a/src/signal_processing/signal_processing.pri b/src/signal_processing/signal_processing.pri
+deleted file mode 100644
+index 07878af..0000000
+--- a/src/signal_processing/signal_processing.pri
++++ /dev/null
+@@ -1,5 +0,0 @@
+-HEADERS += \
+-    $$PWD/FFTReal.h
+-
+-SOURCES += \
+-    $$PWD/FFTReal.cpp
+diff --git a/src/tests/file_handling_tests.cpp b/src/tests/file_handling_tests.cpp
+index 0e08354..f741e11 100644
+--- a/src/tests/file_handling_tests.cpp
++++ b/src/tests/file_handling_tests.cpp
+@@ -40,7 +40,7 @@ void FileHandlingTests::cleanup ()
+ QString FileHandlingTests::testEventExportingImporting ()
+ {
+     QTemporaryFile event_file ("XXXXXX.evt");
+-    event_file.open();
++    (void)event_file.open();
+     event_file.close();
+     QSharedPointer<FileSignalWriter> writer (FileSignalWriterFactory::getInstance()->getHandler(event_file.fileName()));
+     VERIFY (writer.isNull() == false, "EVT writer not created")
+@@ -55,7 +55,7 @@ QString FileHandlingTests::testEventExportingImporting ()
+ 
+ 
+     QTemporaryFile event_file_2 ("XXXXXX.evt");
+-    event_file_2.open();
++    (void)event_file_2.open();
+     event_file_2.close();
+     QSharedPointer<FileSignalWriter> writer_2 (FileSignalWriterFactory::getInstance()->getHandler(event_file_2.fileName()));
+     VERIFY (writer_2.isNull() == false, "EVT writer 2 not created")
+diff --git a/src/tests/tests.pri b/src/tests/tests.pri
+deleted file mode 100644
+index 20726c7..0000000
+--- a/src/tests/tests.pri
++++ /dev/null
+@@ -1,25 +0,0 @@
+-HEADERS += \
+-    $$PWD/color_manager_tests.h \
+-    $$PWD/data_block_tests.h \
+-    $$PWD/editing_commands_tests.h \
+-    $$PWD/event_manager_tests.h \
+-    $$PWD/event_table_widget_tests.h \
+-    $$PWD/file_handling_tests.h \
+-    $$PWD/gui_tests.h \
+-    $$PWD/test.h \
+-    $$PWD/tests_dialog.h \
+-    $$PWD/tests_factory.h
+-
+-SOURCES += \
+-    $$PWD/color_manager_tests.cpp \
+-    $$PWD/data_block_tests.cpp \
+-    $$PWD/editing_commands_tests.cpp \
+-    $$PWD/event_manager_tests.cpp \
+-    $$PWD/event_table_widget_tests.cpp \
+-    $$PWD/file_handling_tests.cpp \
+-    $$PWD/gui_tests.cpp \
+-    $$PWD/test.cpp \
+-    $$PWD/tests_dialog.cpp \
+-
+-FORMS += \
+-    $$PWD/tests_dialog.ui
+diff --git a/src/translations/sigviewer_en.ts b/src/translations/sigviewer_en.ts
+index 25b1c81..1ccca6a 100644
+--- a/src/translations/sigviewer_en.ts
++++ b/src/translations/sigviewer_en.ts
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!DOCTYPE TS>
+-<TS version="2.1">
++<TS version="2.1" language="en">
+ <context>
+     <name>AdaptBrowserViewWidget</name>
+     <message>
+diff --git a/update_translations.sh b/update_translations.sh
+deleted file mode 100755
+index 0e9e3bd..0000000
+--- a/update_translations.sh
++++ /dev/null
+@@ -1,5 +0,0 @@
+-#!/bin/bash
+-
+-cd "$(git rev-parse --show-toplevel)"
+-
+-lupdate-qt5 $(git ls-files | egrep '\.cpp$|\.h$|\.ui$') -ts $(git ls-files | egrep '\.ts$') "${@}"
+-- 
+2.47.3
+

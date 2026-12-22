@@ -1,0 +1,243 @@
+From b45950cff9ea07a83d9198ec45c39e5780a666ba Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Tue, 24 Mar 2026 14:01:39 +0100
+Subject: [PATCH 18/23] Add release workflow
+
+---
+ .../workflows/{linux.yml => build-linux.yml}  |  7 ++-
+ .../workflows/{macos.yml => build-macos.yml}  |  5 +-
+ .../{windows.yml => build-windows.yml}        |  5 +-
+ .github/workflows/release.yml                 | 60 +++++++++++++++++++
+ CMakeLists.txt                                |  2 +-
+ README.md                                     | 37 ++++++++++--
+ 6 files changed, 103 insertions(+), 13 deletions(-)
+ rename .github/workflows/{linux.yml => build-linux.yml} (94%)
+ rename .github/workflows/{macos.yml => build-macos.yml} (98%)
+ rename .github/workflows/{windows.yml => build-windows.yml} (97%)
+ create mode 100644 .github/workflows/release.yml
+
+diff --git a/.github/workflows/linux.yml b/.github/workflows/build-linux.yml
+similarity index 94%
+rename from .github/workflows/linux.yml
+rename to .github/workflows/build-linux.yml
+index 45c5c10..c765a6e 100644
+--- a/.github/workflows/linux.yml
++++ b/.github/workflows/build-linux.yml
+@@ -1,9 +1,10 @@
+-name: Linux
++name: Build Linux
+ 
+ on:
+   push:
+     branches: [main]
+   pull_request:
++  workflow_call:
+ 
+ jobs:
+   build:
+@@ -14,11 +15,11 @@ jobs:
+       fail-fast: true
+       matrix:
+         include:
+-          - name: x86-64
++          - name: Linux x86-64
+             runner: ubuntu-24.04
+             platform_id: linux-x86_64
+ 
+-          - name: ARM64
++          - name: Linux AARCH64
+             runner: ubuntu-24.04-arm
+             platform_id: linux-aarch64
+ 
+diff --git a/.github/workflows/macos.yml b/.github/workflows/build-macos.yml
+similarity index 98%
+rename from .github/workflows/macos.yml
+rename to .github/workflows/build-macos.yml
+index 3855e3c..418113b 100644
+--- a/.github/workflows/macos.yml
++++ b/.github/workflows/build-macos.yml
+@@ -1,13 +1,14 @@
+-name: macOS
++name: Build macOS
+ 
+ on:
+   push:
+     branches: [main]
+   pull_request:
++  workflow_call:
+ 
+ jobs:
+   build:
+-    name: ARM64
++    name: macOS ARM64
+     runs-on: macos-15
+ 
+     steps:
+diff --git a/.github/workflows/windows.yml b/.github/workflows/build-windows.yml
+similarity index 97%
+rename from .github/workflows/windows.yml
+rename to .github/workflows/build-windows.yml
+index 53c77d3..f1ff8bd 100644
+--- a/.github/workflows/windows.yml
++++ b/.github/workflows/build-windows.yml
+@@ -1,13 +1,14 @@
+-name: Windows
++name: Build Windows
+ 
+ on:
+   push:
+     branches: [main]
+   pull_request:
++  workflow_call:
+ 
+ jobs:
+   build:
+-    name: x86-64
++    name: Windows x86-64
+     runs-on: windows-2025
+ 
+     steps:
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+new file mode 100644
+index 0000000..01843d5
+--- /dev/null
++++ b/.github/workflows/release.yml
+@@ -0,0 +1,60 @@
++name: Release
++
++on:
++  push:
++    tags:
++      - 'v*.*.*'
++
++jobs:
++  linux:
++    uses: ./.github/workflows/build-linux.yml
++
++  macos:
++    uses: ./.github/workflows/build-macos.yml
++    secrets: inherit
++
++  windows:
++    uses: ./.github/workflows/build-windows.yml
++
++  release:
++    name: Create GitHub Release
++    needs: [linux, macos, windows]
++    runs-on: ubuntu-latest
++    permissions:
++      contents: write
++
++    steps:
++      - name: Download all artifacts
++        uses: actions/download-artifact@v7
++        with:
++          path: artifacts/
++
++      - name: Prepare release assets
++        run: |
++          VERSION=${GITHUB_REF_NAME#v}
++          mkdir -p release-assets
++
++          # SigViewer binaries
++          zip -j release-assets/sigviewer-${VERSION}-linux-x86_64.zip \
++            artifacts/sigviewer-linux-x86_64/build/sigviewer
++          zip -j release-assets/sigviewer-${VERSION}-linux-aarch64.zip \
++            artifacts/sigviewer-linux-aarch64/build/sigviewer
++          find artifacts/sigviewer-macos-arm64 -name '*.dmg' \
++            -exec cp {} release-assets/sigviewer-${VERSION}-macos-arm64.dmg \;
++          find artifacts/sigviewer-windows-x86_64 -name '*.exe' \
++            -exec cp {} release-assets/sigviewer-${VERSION}-windows-x86_64.exe \;
++
++          # Library archives — preserve external/lib and external/include structure
++          for platform in linux-x86_64 linux-aarch64 macos-arm64 windows-x86_64; do
++            (cd artifacts/libxdf-${platform} && zip -r ../../../release-assets/libxdf-${VERSION}-${platform}.zip external)
++            (cd artifacts/libbiosig-${platform} && zip -r ../../../release-assets/libbiosig-${VERSION}-${platform}.zip external)
++          done
++
++      - name: Create GitHub release
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          gh release create ${{ github.ref_name }} \
++            --repo ${{ github.repository }} \
++            --generate-notes \
++            release-assets/*
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index bc6eefe..d01e906 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -1,7 +1,7 @@
+ cmake_minimum_required(VERSION 3.21)
+ 
+ project(sigviewer
+-    VERSION 0.6.4
++    VERSION 0.6.5
+     LANGUAGES CXX C
+ )
+ 
+diff --git a/README.md b/README.md
+index b77cb36..81adb3e 100755
+--- a/README.md
++++ b/README.md
+@@ -2,10 +2,10 @@
+ 
+ SigViewer is an application for viewing biosignals such as EEG or MEG time series. In addition to viewing raw data, SigViewer can also create, edit, and display events (such as annotations or artifact selections).
+ 
+-- [SigViewer 0.6.4 (Windows)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/sigviewer-0.6.4-win64.exe)
+-- [SigViewer 0.6.4 (macOS)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/sigviewer-0.6.4-macos.dmg)
+-- [SigViewer 0.6.4 (Linux)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.4/sigviewer-0.6.4-linux.zip) ([Arch](https://aur.archlinux.org/packages/sigviewer/), [Debian](https://tracker.debian.org/pkg/sigviewer), [Ubuntu](https://launchpad.net/ubuntu/+source/sigviewer))
+-- [SigViewer 0.6.4 (Source)](https://github.com/cbrnr/sigviewer/archive/v0.6.4.zip)
++- [SigViewer 0.6.5 (Windows)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.5/sigviewer-0.6.5-windows-x86_64.exe)
++- [SigViewer 0.6.5 (macOS)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.5/sigviewer-0.6.5-macos-arm64.dmg)
++- [SigViewer 0.6.5 (Linux)](https://github.com/cbrnr/sigviewer/releases/download/v0.6.5/sigviewer-0.6.5-linux-x86_64.zip) ([Arch](https://aur.archlinux.org/packages/sigviewer/), [Debian](https://tracker.debian.org/pkg/sigviewer), [Ubuntu](https://launchpad.net/ubuntu/+source/sigviewer))
++- [SigViewer 0.6.5 (Source)](https://github.com/cbrnr/sigviewer/archive/v0.6.5.zip)
+ 
+ 
+ ## Building SigViewer
+@@ -46,7 +46,7 @@ For a production release the app bundle must be **code-signed** with a Developer
+ 3. Staple the notarization ticket to the `.app` with `xcrun stapler`
+ 4. Create the DMG from the stapled `.app`
+ 
+-See `.github/workflows/build.yml` for the exact commands used in CI.
++See `.github/workflows/release.yml` for the exact commands used in CI.
+ 
+ Once the app is signed, notarized, and stapled, create the disk image:
+ 
+@@ -126,6 +126,33 @@ Then build the installer using [Inno Setup](https://jrsoftware.org/isinfo.php) (
+ The installer is written to `build/SigViewer-<version>.exe`.
+ 
+ 
++## Creating a release
++
++To publish a new release:
++
++1. Update the `VERSION` field in `CMakeLists.txt` to the new version number.
++2. Commit the change:
++   ```
++   git commit -am "Release <version>"
++   ```
++3. Tag the commit and push both the commit and the tag:
++   ```
++   git tag v<version>
++   git push origin main --tags
++   ```
++
++Pushing the tag triggers the `.github/workflows/release.yml` workflow, which builds SigViewer on all three platforms (Linux x86-64, Linux ARM64, macOS ARM64, Windows x86-64), packages the release artifacts, and publishes a new GitHub release with the following assets attached:
++
++- `sigviewer-<version>-linux-x86_64.zip`
++- `sigviewer-<version>-linux-aarch64.zip`
++- `sigviewer-<version>-macos-arm64.dmg`
++- `sigviewer-<version>-windows-x86_64.exe`
++- `libbiosig-<version>-<platform>.zip` (all four platforms)
++- `libxdf-<version>-<platform>.zip` (all four platforms)
++
++Release notes are generated automatically from the merged pull requests and commits since the previous tag.
++
++
+ ## Updating translations
+ 
+ SigViewer's UI strings are kept in `.ts` files under `src/translations/`. After adding or changing translatable strings in the source code, update the `.ts` files by running:
+-- 
+2.47.3
+
