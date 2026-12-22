@@ -41,7 +41,7 @@ define $(PKG)_BUILD
         --disable-doc \
         --enable-gpl \
         --enable-version3 \
-        --extra-libs="`'$(TARGET)-pkg-config' --libs libmpg123` -mconsole" \
+        --extra-libs='-mconsole' \
         --enable-gnutls \
         --enable-libass \
         --enable-libbluray \
