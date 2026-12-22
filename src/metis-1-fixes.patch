@@ -96,7 +96,8 @@ index 1111111..2222222 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -1,7 +1,7 @@
- cmake_minimum_required(VERSION 2.8)
+-cmake_minimum_required(VERSION 2.8)
++cmake_minimum_required(VERSION 3.5)
  project(METIS)
  
 -set(GKLIB_PATH "GKlib" CACHE PATH "path to GKlib")
