@@ -1,0 +1,456 @@
+From 65eb3361cc55a60bf3f9a5fb71d789a381f31f93 Mon Sep 17 00:00:00 2001
+From: Clemens Brunner <clemens.brunner@gmail.com>
+Date: Fri, 20 Mar 2026 09:38:11 +0100
+Subject: [PATCH 16/23] Update to Qt6 (#140)
+
+* Update to Qt6
+
+* Add changelog entry
+
+* Fixes for macOS
+---
+ changelog.txt                                 |  1 +
+ sigviewer.pro                                 |  4 +-
+ src/base/signal_channel.h                     |  2 +-
+ .../event_table_file_reader.h                 |  2 +-
+ src/file_handling_impl/xdf_reader.cpp         |  2 +-
+ .../adapt_channel_view_gui_command.cpp        |  1 +
+ .../commands/open_file_gui_command.cpp        |  1 +
+ .../dialogs/basic_header_info_dialog.cpp      | 13 +++---
+ .../dialogs/channel_selection_dialog.cpp      | 14 +++---
+ .../dialogs/event_types_selection_dialog.cpp  | 46 +++++++++----------
+ .../event_table/event_table_widget.cpp        |  2 +-
+ src/gui_impl/select_shown_channels_dialog.cpp |  6 +--
+ .../signal_browser/signal_browser_view.cpp    |  2 +-
+ .../signal_browser_mouse_handling.cpp         |  4 +-
+ src/tests/tests_dialog.cpp                    |  2 +-
+ 15 files changed, 53 insertions(+), 49 deletions(-)
+
+diff --git a/changelog.txt b/changelog.txt
+index 6718999..cef2e14 100644
+--- a/changelog.txt
++++ b/changelog.txt
+@@ -1,4 +1,5 @@
+ Version X.X.X
++(*) Switch from Qt5 to Qt6
+ (B) Fix crash when exporting events to CSV
+ (B) Fix evt import when sampling rates differ
+ 
+diff --git a/sigviewer.pro b/sigviewer.pro
+index d73ac51..5d16122 100644
+--- a/sigviewer.pro
++++ b/sigviewer.pro
+@@ -33,10 +33,10 @@ CONFIG(release, debug|release) {
+     UI_DIR = $$BUILD_DIR/release
+ }
+ 
+-CONFIG += warn_on link_prl qt thread c++11
++CONFIG += warn_on link_prl qt thread c++17
+ 
+ macx {
+-    QMAKE_MACOSX_DEPLOYMENT_TARGET = 10.9
++    QMAKE_MACOSX_DEPLOYMENT_TARGET = 11
+     LIBS += -liconv
+ }
+ 
+diff --git a/src/base/signal_channel.h b/src/base/signal_channel.h
+index 5ec16f5..e0dd635 100644
+--- a/src/base/signal_channel.h
++++ b/src/base/signal_channel.h
+@@ -8,7 +8,7 @@
+ 
+ #include "sigviewer_user_types.h"
+ #include "biosig.h"
+-
++#undef isfinite
+ #include <QString>
+ #include <QMutex>
+ 
+diff --git a/src/file_handling_impl/event_table_file_reader.h b/src/file_handling_impl/event_table_file_reader.h
+index 17529c1..5015d47 100644
+--- a/src/file_handling_impl/event_table_file_reader.h
++++ b/src/file_handling_impl/event_table_file_reader.h
+@@ -8,7 +8,7 @@
+ 
+ #include "base/sigviewer_user_types.h"
+ #include "biosig.h"
+-
++#undef isfinite
+ #include <QStringList>
+ #include <QMap>
+ #include <QList>
+diff --git a/src/file_handling_impl/xdf_reader.cpp b/src/file_handling_impl/xdf_reader.cpp
+index bac5a62..826efed 100644
+--- a/src/file_handling_impl/xdf_reader.cpp
++++ b/src/file_handling_impl/xdf_reader.cpp
+@@ -355,7 +355,7 @@ void XDFReader::bufferAllChannels () const
+                 for (size_t i = 0; i < row.size(); i++)
+                 {
+                     //find out the position using the timestamp provided
+-                    float* pt = raw_data->begin()  + (int)(round((stream.time_stamps[i]- XDFdata->minTS)* XDFdata->majSR));
++                    float* pt = raw_data->data() + (int)(round((stream.time_stamps[i]- XDFdata->minTS)* XDFdata->majSR));
+                     *pt = row[i];
+ 
+                     //if i is not the last element of the irregular time series
+diff --git a/src/gui_impl/commands/adapt_channel_view_gui_command.cpp b/src/gui_impl/commands/adapt_channel_view_gui_command.cpp
+index cd7049b..4ac84f7 100644
+--- a/src/gui_impl/commands/adapt_channel_view_gui_command.cpp
++++ b/src/gui_impl/commands/adapt_channel_view_gui_command.cpp
+@@ -7,6 +7,7 @@
+ #include "gui_impl/gui_helper_functions.h"
+ #include "gui_impl/dialogs/scale_channel_dialog.h"
+ 
++#include <QActionGroup>
+ #include <QColorDialog>
+ #include <QSettings>
+ #include <QInputDialog>
+diff --git a/src/gui_impl/commands/open_file_gui_command.cpp b/src/gui_impl/commands/open_file_gui_command.cpp
+index 5bafa72..83fcdd7 100644
+--- a/src/gui_impl/commands/open_file_gui_command.cpp
++++ b/src/gui_impl/commands/open_file_gui_command.cpp
+@@ -3,6 +3,7 @@
+ // https://www.gnu.org/licenses/gpl
+ 
+ #include <biosig.h>
++#undef isfinite
+ #include "open_file_gui_command.h"
+ #include "gui_impl/gui_helper_functions.h"
+ 
+diff --git a/src/gui_impl/dialogs/basic_header_info_dialog.cpp b/src/gui_impl/dialogs/basic_header_info_dialog.cpp
+index a74af9f..72148fe 100644
+--- a/src/gui_impl/dialogs/basic_header_info_dialog.cpp
++++ b/src/gui_impl/dialogs/basic_header_info_dialog.cpp
+@@ -14,6 +14,7 @@
+ #include <QVBoxLayout>
+ #include <QHBoxLayout>
+ #include <QHeaderView>
++#include <QRegularExpression>
+ #include <QSettings>
+ #include <QFileInfo>
+ #include <QtXml>
+@@ -29,12 +30,12 @@ BasicHeaderInfoDialog::BasicHeaderInfoDialog(QSharedPointer<BasicHeader> header,
+ {
+     setWindowTitle(tr("Basic Header Info"));
+     QVBoxLayout* top_layout = new QVBoxLayout(this);
+-    top_layout->setMargin(10);
++    top_layout->setContentsMargins(10, 10, 10, 10);
+     top_layout->setSpacing(10);
+     info_tree_widget_ = new QTreeWidget(this);
+     top_layout->addWidget(info_tree_widget_);
+     QHBoxLayout* button_layout = new QHBoxLayout;
+-    button_layout->setMargin(0);
++    button_layout->setContentsMargins(0, 0, 0, 0);
+     top_layout->addLayout(button_layout);
+     button_layout->addStretch(1);
+     close_button_ = new QPushButton(tr("Close"), this);
+@@ -71,12 +72,12 @@ void BasicHeaderInfoDialog::showStreamName(QTreeWidgetItem *item)
+ {
+     if (item->text(0).contains(tr("Stream"), Qt::CaseInsensitive))
+     {
+-        QRegExp rx("(\\d+)");
+-        int pos = rx.indexIn(item->text(0));
++        QRegularExpression rx("(\\d+)");
++        QRegularExpressionMatch match = rx.match(item->text(0));
+         QString str;
+-        if (pos > -1)
++        if (match.hasMatch())
+         {
+-            str = rx.cap(1);
++            str = match.captured(1);
+         }
+         int streamNumber = str.toInt() - 1; //-1 to switch back to 0-based indexing
+ 
+diff --git a/src/gui_impl/dialogs/channel_selection_dialog.cpp b/src/gui_impl/dialogs/channel_selection_dialog.cpp
+index 919c43f..ed2747f 100644
+--- a/src/gui_impl/dialogs/channel_selection_dialog.cpp
++++ b/src/gui_impl/dialogs/channel_selection_dialog.cpp
+@@ -59,7 +59,7 @@ ChannelSelectionDialog::ChannelSelectionDialog(ChannelManager const& channel_man
+             {
+                 QColor streamColor = color_manager_->getChannelColor (channelCount);
+                 streamItem->setText(1, streamColor.name());
+-                streamItem->setBackgroundColor(1, streamColor);
++                streamItem->setBackground(1, QBrush(streamColor));
+                 if (ColorManager::isDark(streamColor))
+                     streamItem->setForeground(1, Qt::white);
+ 
+@@ -92,7 +92,7 @@ ChannelSelectionDialog::ChannelSelectionDialog(ChannelManager const& channel_man
+                     #endif
+                     QColor color = color_manager_->getChannelColor (channelCount);
+                     channelItem->setText(1, color.name());
+-                    channelItem->setBackgroundColor(1, color);
++                    channelItem->setBackground(1, QBrush(color));
+                     if (ColorManager::isDark(color))
+                         channelItem->setForeground(1, Qt::white);
+                     channelCount++;
+@@ -121,7 +121,7 @@ ChannelSelectionDialog::ChannelSelectionDialog(ChannelManager const& channel_man
+ 
+             QColor color = color_manager_->getChannelColor (id);
+             channelItem->setText(1, color.name());
+-            channelItem->setBackgroundColor(1, color);
++            channelItem->setBackground(1, QBrush(color));
+             if (ColorManager::isDark(color))
+                 channelItem->setForeground(1, Qt::white);
+             row++;
+@@ -236,7 +236,7 @@ void ChannelSelectionDialog::on_button_box__accepted ()
+         if ((*it)->text(0).contains(tr("Channel")))
+         {
+             if ((*it)->checkState(0) == Qt::Checked)
+-                color_manager_->setChannelColor(channelNumber, (*it)->backgroundColor(1));
++                color_manager_->setChannelColor(channelNumber, (*it)->background(1).color());
+ 
+             channelNumber++;
+         }
+@@ -262,14 +262,14 @@ void ChannelSelectionDialog::on_treeWidget_itemClicked(QTreeWidgetItem *item, in
+     {
+         if (item->text(0).contains(tr("Channel"), Qt::CaseInsensitive))
+         {
+-            QColorDialog color_dialog (item->backgroundColor (1), this);
++            QColorDialog color_dialog (item->background(1).color(), this);
+             color_dialog.setOption(QColorDialog::ShowAlphaChannel);
+             if (color_dialog.exec () == QDialog::Accepted)
+                 updateColor(item, color_dialog.selectedColor());
+         }
+         else if (item->text(0).contains(tr("Stream"), Qt::CaseInsensitive) && item->childCount())
+         {
+-            QColorDialog color_dialog (item->backgroundColor (1), this);
++            QColorDialog color_dialog (item->background(1).color(), this);
+             color_dialog.setOption(QColorDialog::ShowAlphaChannel);
+             if (color_dialog.exec () == QDialog::Accepted)
+             {
+@@ -318,7 +318,7 @@ void ChannelSelectionDialog::on_treeWidget_itemChanged(QTreeWidgetItem *item, in
+ //-----------------------------------------------------------------------------
+ void ChannelSelectionDialog::updateColor (QTreeWidgetItem *item, QColor const& color)
+ {
+-    item->setBackgroundColor(1, color);
++    item->setBackground(1, QBrush(color));
+     item->setText(1, color.name());
+     if (ColorManager::isDark(color))
+         item->setForeground(1, Qt::white);
+diff --git a/src/gui_impl/dialogs/event_types_selection_dialog.cpp b/src/gui_impl/dialogs/event_types_selection_dialog.cpp
+index 0feaecc..f84c622 100644
+--- a/src/gui_impl/dialogs/event_types_selection_dialog.cpp
++++ b/src/gui_impl/dialogs/event_types_selection_dialog.cpp
+@@ -76,14 +76,14 @@ void EventTypesSelectionDialog::buildTree (bool only_existing_events)
+ 
+             color.setAlpha (255);
+ 
+-            event_item->setBackgroundColor (COLOR_COLUMN_INDEX_, color);
+-            event_item->setTextColor (COLOR_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++            event_item->setBackground(COLOR_COLUMN_INDEX_, QBrush(color));
++            event_item->setForeground(COLOR_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+             event_item->setText (COLOR_COLUMN_INDEX_, color.name());
+ 
+             color = color_manager_->getEventColor(event_type);  //reselect the same color but less Alpha value
+ 
+-            event_item->setBackgroundColor (ALPHA_COLUMN_INDEX_, color);
+-            event_item->setTextColor(ALPHA_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++            event_item->setBackground(ALPHA_COLUMN_INDEX_, QBrush(color));
++            event_item->setForeground(ALPHA_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+             event_item->setText(ALPHA_COLUMN_INDEX_, QString("%1").arg(color.alpha()));
+ 
+             event_item->setText (ID_COLUMN_INDEX_, QString::number(event_type));
+@@ -107,7 +107,7 @@ void EventTypesSelectionDialog::buildTree (bool only_existing_events)
+             {
+                 QTreeWidgetItem * group_item = new QTreeWidgetItem(ui_.tree_widget_);
+                 group_item->setFlags (Qt::ItemIsUserCheckable |
+-                                      Qt::ItemIsTristate |
++                                      Qt::ItemIsUserTristate |
+                                       Qt::ItemIsEnabled);
+                 group_item->setText (NAME_COLUMN_INDEX_, group_name);
+                 group_item->setExpanded (true);
+@@ -138,14 +138,14 @@ void EventTypesSelectionDialog::buildTree (bool only_existing_events)
+ 
+                     color.setAlpha (255);
+ 
+-                    event_item->setBackgroundColor (COLOR_COLUMN_INDEX_, color);
+-                    event_item->setTextColor (COLOR_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++                    event_item->setBackground(COLOR_COLUMN_INDEX_, QBrush(color));
++                    event_item->setForeground(COLOR_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+                     event_item->setText (COLOR_COLUMN_INDEX_, color.name());
+ 
+                     color = color_manager_->getEventColor(event_type);  //reselect the same color but less Alpha value
+ 
+-                    event_item->setBackgroundColor (ALPHA_COLUMN_INDEX_, color);
+-                    event_item->setTextColor(ALPHA_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++                    event_item->setBackground(ALPHA_COLUMN_INDEX_, QBrush(color));
++                    event_item->setForeground(ALPHA_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+                     event_item->setText(ALPHA_COLUMN_INDEX_, QString("%1").arg(color.alpha()));
+ 
+                     event_item->setText (ID_COLUMN_INDEX_, QString::number(event_type));
+@@ -181,7 +181,7 @@ void EventTypesSelectionDialog::storeColors()
+         {
+             QTreeWidgetItem* event_item = ui_.tree_widget_->topLevelItem(nr);
+             EventType type = event_item->text(ID_COLUMN_INDEX_).toUInt();
+-            color_manager_->setEventColor (type, event_item->backgroundColor(ALPHA_COLUMN_INDEX_));
++            color_manager_->setEventColor (type, event_item->background(ALPHA_COLUMN_INDEX_).color());
+         }
+     }
+     else
+@@ -196,7 +196,7 @@ void EventTypesSelectionDialog::storeColors()
+                 QTreeWidgetItem* event_item = group_item->child(nr);
+                 EventType type = event_item->text(ID_COLUMN_INDEX_).toUInt();
+                 color_manager_->setEventColor (type,
+-                                               event_item->backgroundColor(ALPHA_COLUMN_INDEX_));
++                                               event_item->background(ALPHA_COLUMN_INDEX_).color());
+             }
+         }
+     }
+@@ -263,8 +263,8 @@ void EventTypesSelectionDialog::on_reset_colors_button__clicked ()
+     {
+         QColor color = color_manager_->getDefaultEventColor((*color_iterator)->text (ID_COLUMN_INDEX_).toUInt ());
+         color.setAlpha (255);
+-        (*color_iterator)->setBackgroundColor (COLOR_COLUMN_INDEX_, color);
+-        (*color_iterator)->setTextColor (COLOR_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++        (*color_iterator)->setBackground(COLOR_COLUMN_INDEX_, QBrush(color));
++        (*color_iterator)->setForeground(COLOR_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+         (*color_iterator)->setText (COLOR_COLUMN_INDEX_, color.name());
+         ++color_iterator;
+     }
+@@ -273,8 +273,8 @@ void EventTypesSelectionDialog::on_reset_colors_button__clicked ()
+     while (*alpha_iterator)
+     {
+         QColor color = color_manager_->getDefaultEventColor((*alpha_iterator)->text (ID_COLUMN_INDEX_).toUInt ());
+-        (*alpha_iterator)->setBackgroundColor (ALPHA_COLUMN_INDEX_, color);
+-        (*alpha_iterator)->setTextColor(ALPHA_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++        (*alpha_iterator)->setBackground(ALPHA_COLUMN_INDEX_, QBrush(color));
++        (*alpha_iterator)->setForeground(ALPHA_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+         (*alpha_iterator)->setText(ALPHA_COLUMN_INDEX_, QString("%1").arg(color.alpha()));
+         ++alpha_iterator;
+     }
+@@ -295,19 +295,19 @@ void EventTypesSelectionDialog::handleColor (QTreeWidgetItem* item)
+     if (item->text(ID_COLUMN_INDEX_).size() == 0)
+         return;
+ 
+-    QColor color = item->backgroundColor (COLOR_COLUMN_INDEX_);
++    QColor color = item->background(COLOR_COLUMN_INDEX_).color();
+ 
+     color = QColorDialog::getColor (color, this, tr("Event Color"), QColorDialog::ShowAlphaChannel);
+     if (!color.isValid())
+         return;
+ 
+-    item->setBackgroundColor (COLOR_COLUMN_INDEX_, color);
+-    item->setTextColor (COLOR_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++    item->setBackground(COLOR_COLUMN_INDEX_, QBrush(color));
++    item->setForeground(COLOR_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+     item->setText (COLOR_COLUMN_INDEX_, QString("%1").arg(color.name()));
+ 
+     color.setAlpha (item->text(ALPHA_COLUMN_INDEX_).toInt());
+-    item->setBackgroundColor (ALPHA_COLUMN_INDEX_, color);
+-    item->setTextColor (ALPHA_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++    item->setBackground(ALPHA_COLUMN_INDEX_, QBrush(color));
++    item->setForeground(ALPHA_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+     item->setText (ALPHA_COLUMN_INDEX_, QString::number (color.alpha()));
+ }
+ 
+@@ -317,14 +317,14 @@ void EventTypesSelectionDialog::handleAlpha (QTreeWidgetItem* item)
+     if (item->text(ID_COLUMN_INDEX_).size() == 0)
+         return;
+ 
+-    QColor color = item->backgroundColor (ALPHA_COLUMN_INDEX_);
++    QColor color = item->background(ALPHA_COLUMN_INDEX_).color();
+ 
+     color.setAlpha (QInputDialog::getInt(this, tr("Alpha"), tr("Enter new Value"),
+                                          color.alpha(), 0, 255, 25));
+ 
+ 
+-    item->setBackgroundColor (ALPHA_COLUMN_INDEX_, color);
+-    item->setTextColor (ALPHA_COLUMN_INDEX_, ColorManager::isDark(color) ? Qt::white : Qt::black);
++    item->setBackground(ALPHA_COLUMN_INDEX_, QBrush(color));
++    item->setForeground(ALPHA_COLUMN_INDEX_, QBrush(ColorManager::isDark(color) ? Qt::white : Qt::black));
+     item->setText (ALPHA_COLUMN_INDEX_, QString::number (color.alpha()));
+ }
+ 
+diff --git a/src/gui_impl/event_table/event_table_widget.cpp b/src/gui_impl/event_table/event_table_widget.cpp
+index 248d0cf..1fa28e7 100644
+--- a/src/gui_impl/event_table/event_table_widget.cpp
++++ b/src/gui_impl/event_table/event_table_widget.cpp
+@@ -41,7 +41,7 @@ EventTableWidget::EventTableWidget (QSharedPointer<TabContext> tab_context,
+     connect (event_manager_.data(), SIGNAL(eventRemoved(EventID)), SLOT(removeFromTable(EventID)));
+     connect (event_manager_.data(), SIGNAL(eventChanged(EventID)), SLOT(updateEventEntry(EventID)));
+     buildTable();
+-    ui_.event_table_->sortByColumn (POSITION_INDEX_);
++    ui_.event_table_->sortByColumn (POSITION_INDEX_, Qt::AscendingOrder);
+     ui_.event_table_->hideColumn (ID_INDEX_);
+     QToolBar* toolbar = new QToolBar (this);
+     toolbar->setToolButtonStyle (Qt::ToolButtonTextUnderIcon);
+diff --git a/src/gui_impl/select_shown_channels_dialog.cpp b/src/gui_impl/select_shown_channels_dialog.cpp
+index ffeb11c..8f0678b 100644
+--- a/src/gui_impl/select_shown_channels_dialog.cpp
++++ b/src/gui_impl/select_shown_channels_dialog.cpp
+@@ -22,7 +22,7 @@ SelectShownChannelsDialog::SelectShownChannelsDialog (QString const& dialog_titl
+ {
+     setWindowTitle (dialog_title);
+     QVBoxLayout* top_layout = new QVBoxLayout(this);
+-    top_layout->setMargin(10);
++    top_layout->setContentsMargins(10, 10, 10, 10);
+     top_layout->setSpacing(10);
+     channel_list_widget_ = new QListWidget(this);
+     channel_list_widget_->setSelectionMode(QAbstractItemView::ExtendedSelection);
+@@ -38,7 +38,7 @@ SelectShownChannelsDialog::SelectShownChannelsDialog (QString const& dialog_titl
+ 
+     top_layout->addWidget (channel_list_widget_);
+     QHBoxLayout* button_layout = new QHBoxLayout(this);
+-    button_layout->setMargin(10);
++    button_layout->setContentsMargins(10, 10, 10, 10);
+     button_layout->addStretch(1);
+     ok_button_ = new QPushButton(tr("OK"), this);
+     button_layout->addWidget(ok_button_);
+@@ -65,7 +65,7 @@ std::set<ChannelID> SelectShownChannelsDialog::getSelectedChannels () const
+             ->findItems(QString("(%1)").arg(*channel_iter + 1),
+                         Qt::MatchStartsWith);
+         if (find_list.size() > 0 &&
+-            channel_list_widget_->isItemSelected(find_list[0]))
++            find_list[0]->isSelected())
+             selected_channels.insert (*channel_iter);
+     }
+     return selected_channels;
+diff --git a/src/gui_impl/signal_browser/signal_browser_view.cpp b/src/gui_impl/signal_browser/signal_browser_view.cpp
+index fb45208..e212f43 100644
+--- a/src/gui_impl/signal_browser/signal_browser_view.cpp
++++ b/src/gui_impl/signal_browser/signal_browser_view.cpp
+@@ -424,7 +424,7 @@ void SignalBrowserView::createLayout()
+ {
+     layout_ = new QGridLayout(this);
+ 
+-    layout_->setMargin(0);
++    layout_->setContentsMargins(0, 0, 0, 0);
+     layout_->setSpacing(0);
+     layout_->setVerticalSpacing(0);
+     layout_->setHorizontalSpacing(0);
+diff --git a/src/gui_impl/signal_browser_mouse_handling.cpp b/src/gui_impl/signal_browser_mouse_handling.cpp
+index 3719adb..8a26482 100644
+--- a/src/gui_impl/signal_browser_mouse_handling.cpp
++++ b/src/gui_impl/signal_browser_mouse_handling.cpp
+@@ -15,14 +15,14 @@ namespace sigviewer
+ SignalBrowserMouseHandling::Action SignalBrowserMouseHandling::getAction(QGraphicsSceneMouseEvent* e, SignalVisualisationMode mode)
+ {
+         // hand scroll
+-    if ((e->button() == Qt::MidButton  && e->modifiers() == Qt::NoModifier) ||
++    if ((e->button() == Qt::MiddleButton  && e->modifiers() == Qt::NoModifier) ||
+         (mode == MODE_HAND && e->button() == Qt::LeftButton))
+     {
+         return HAND_SCROLL_ACTION;
+     }
+ 
+     // shift channel
+-    if ((e->button() == Qt::MidButton && e->modifiers().testFlag(Qt::ShiftModifier)) ||
++    if ((e->button() == Qt::MiddleButton && e->modifiers().testFlag(Qt::ShiftModifier)) ||
+         (mode == MODE_VIEW_OPTIONS && e->button() == Qt::LeftButton))
+     {
+         return SHIFT_CHANNEL_ACTION;
+diff --git a/src/tests/tests_dialog.cpp b/src/tests/tests_dialog.cpp
+index 430367e..f37651c 100644
+--- a/src/tests/tests_dialog.cpp
++++ b/src/tests/tests_dialog.cpp
+@@ -47,7 +47,7 @@ void TestsDialog::runTests ()
+             color = QColor (0, 255, 0, 50);
+         }
+         ui_.listWidget->addItem (test_name);
+-        ui_.listWidget->item (ui_.listWidget->count() - 1)->setBackgroundColor (color);
++        ui_.listWidget->item (ui_.listWidget->count() - 1)->setBackground (QBrush(color));
+         ui_.progressBar->setValue(ui_.progressBar->value()+1);
+     }
+     if (fails)
+-- 
+2.47.3
+

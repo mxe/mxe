@@ -1,0 +1,42 @@
+From 714febff135cb6af4cbded2ee1d3c9b15461b9db Mon Sep 17 00:00:00 2001
+From: Kevin Smathers <kevin.smathers@hp.com>
+Date: Thu, 4 Jun 2020 13:46:35 -0700
+Subject: [PATCH 04/23] Fixed SEGV when saving to CSV after deleting an event
+
+---
+ src/gui_impl/commands/save_gui_command.cpp | 19 +++++++++++--------
+ 1 file changed, 11 insertions(+), 8 deletions(-)
+
+diff --git a/src/gui_impl/commands/save_gui_command.cpp b/src/gui_impl/commands/save_gui_command.cpp
+index 8c37f8a..4d337e8 100644
+--- a/src/gui_impl/commands/save_gui_command.cpp
++++ b/src/gui_impl/commands/save_gui_command.cpp
+@@ -299,14 +299,17 @@ void SaveGuiCommand::exportEventsToCSV ()
+ 
+         for (unsigned int i = 0; i < event_manager_pt->getNumberOfEvents(); i++)
+         {
+-            row tmp = {
+-                event_manager_pt->getEvent(i)->getPosition(),
+-                event_manager_pt->getEvent(i)->getDuration(),
+-                event_manager_pt->getEvent(i)->getChannel(),
+-                event_manager_pt->getEvent(i)->getType(),
+-                event_manager_pt->getNameOfEvent(i)
+-            };
+-            events.append(tmp);
++            auto evt = event_manager_pt->getEvent();
++            if (evt != NULL) {
++                row tmp = {
++                    evt->getPosition(),
++                    evt->getDuration(),
++                    evt->getChannel(),
++                    evt->getType(),
++                    event_manager_pt->getNameOfEvent(i)
++                };
++                events.append(tmp);
++            }
+         }
+ 
+         std::sort(events.begin(),
+-- 
+2.47.3
+

@@ -1,0 +1,63 @@
+From d7b213a5628c320cd36ab56559c48526bc47f063 Mon Sep 17 00:00:00 2001
+From: Alois SCHLOEGL <alois.schloegl@ist.ac.at>
+Date: Sat, 26 Sep 2020 07:10:36 +0200
+Subject: [PATCH 07/23] simplify filename conversion from QString to c_str()
+
+---
+ src/file_handling_impl/biosig_reader.cpp | 14 +-------------
+ 1 file changed, 1 insertion(+), 13 deletions(-)
+
+diff --git a/src/file_handling_impl/biosig_reader.cpp b/src/file_handling_impl/biosig_reader.cpp
+index 41fce69..42c12ae 100644
+--- a/src/file_handling_impl/biosig_reader.cpp
++++ b/src/file_handling_impl/biosig_reader.cpp
+@@ -121,10 +121,6 @@ QString BioSigReader::open (QString const& file_name)
+ QString BioSigReader::loadFixedHeader(const QString& file_name)
+ {
+     QMutexLocker locker (&biosig_access_lock_);
+-    char *c_file_name = new char[file_name.length() + 1];
+-    strcpy (c_file_name, file_name.toLocal8Bit ().data());
+-    c_file_name[file_name.length()] = '\0';
+-
+     tzset();
+ 
+     if(biosig_header_==NULL)
+@@ -134,7 +130,7 @@ QString BioSigReader::loadFixedHeader(const QString& file_name)
+         biosig_header_->FLAG.OVERFLOWDETECTION = 1;
+     }
+ 
+-    biosig_header_ = sopen(c_file_name, "r", biosig_header_ );
++    biosig_header_ = sopen(file_name.toStdString().c_str(), "r", biosig_header_ );
+ 
+     basic_header_ = QSharedPointer<BasicHeader>
+                     (new BiosigBasicHeader (biosig_header_, file_name));
+@@ -145,8 +141,6 @@ QString BioSigReader::loadFixedHeader(const QString& file_name)
+         destructHDR(biosig_header_);
+         biosig_header_ = NULL;
+ 
+-        delete[] c_file_name;
+-
+         qDebug() << "File doesn't exist.";
+         QMessageBox msgBox;
+         msgBox.setIcon(QMessageBox::Warning);
+@@ -167,17 +161,11 @@ QString BioSigReader::loadFixedHeader(const QString& file_name)
+         destructHDR(biosig_header_);
+         biosig_header_ = NULL;
+ 
+-        delete[] c_file_name;
+-
+         return "file not supported";
+     }
+ 
+     convert2to4_eventtable(biosig_header_);
+ 
+-    delete[] c_file_name;
+-
+-    c_file_name = NULL;
+-
+     basic_header_->setNumberEvents(biosig_header_->EVENT.N);
+ 
+     if (biosig_header_->EVENT.SampleRate)
+-- 
+2.47.3
+

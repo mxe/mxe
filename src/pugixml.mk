@@ -12,7 +12,7 @@ $(PKG)_DEPS     := cc
 
 define $(PKG)_BUILD
     # build and install the library
-    cd '$(BUILD_DIR)' && $(TARGET)-cmake \
+    cd '$(BUILD_DIR)' && $(TARGET)-cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
         '$(SOURCE_DIR)'
     $(MAKE) -C '$(BUILD_DIR)' -j '$(JOBS)'
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install
