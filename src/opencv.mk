@@ -47,7 +47,8 @@ define $(PKG)_BUILD
     $(MAKE) -C '$(BUILD_DIR)' -j 1 install VERBOSE=1
 
     $(if $(BUILD_STATIC),\
-        $(SED) -i 's|-lwebp |-lwebp -lsharpyuv |g' '$(BUILD_DIR)/unix-install/opencv4.pc')
+        $(SED) -i 's|-lwebp |-lwebp -lsharpyuv |g' '$(BUILD_DIR)/unix-install/opencv4.pc' && \
+        echo 'Requires.private: libavdevice libavformat libavcodec libswscale libavutil' >> '$(BUILD_DIR)/unix-install/opencv4.pc')
     $(INSTALL) -m755 '$(BUILD_DIR)/unix-install/opencv4.pc' '$(PREFIX)/$(TARGET)/lib/pkgconfig'
 
     '$(TARGET)-g++' \
