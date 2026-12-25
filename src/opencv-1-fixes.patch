@@ -113,33 +113,9 @@ index 1111111..2222222 100644
  endif()
 
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: Mark Brand <mabrand@mabrand.nl>
-Date: Mon, 17 Aug 2026 00:46:35 +0200
-Subject: [PATCH 2/5] stop adding strmiids to HIGHGUI_LIBRARIES
-
-The eariler patch add strmiids to the library list, but this no longer
-seems necessary for opencv 4.14.0 and causes a multiple definition error
-when linking to the static library.
-
-Consider squashing this patch with the previous patch.
-
-diff --git a/cmake/OpenCVFindLibsVideo.cmake b/cmake/OpenCVFindLibsVideo.cmake
-index 1111111..2222222 100644
---- a/cmake/OpenCVFindLibsVideo.cmake
-+++ b/cmake/OpenCVFindLibsVideo.cmake
-@@ -1,6 +1,6 @@
- # --- Extra HighGUI and VideoIO libs on Windows ---
- if(WIN32)
--  list(APPEND HIGHGUI_LIBRARIES -lcomctl32 -lcomdlg32 -lgdi32 -lole32 -lsetupapi -lws2_32 -lvfw32 -lstrmiids -loleaut32 -luuid)
-+  list(APPEND HIGHGUI_LIBRARIES -lcomctl32 -lcomdlg32 -lgdi32 -lole32 -lsetupapi -lws2_32 -lvfw32 -loleaut32 -luuid)
- endif(WIN32)
- 
- if(WITH_VA)
-
-From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Aadhu23 <aadhavansalthivel5@gmail.com>
 Date: Thu, 16 Jul 2026 09:21:37 +0000
-Subject: [PATCH 3/5] videoio: support FFmpeg after AVCodec::pix_fmts removal
+Subject: [PATCH 2/5] videoio: support FFmpeg after AVCodec::pix_fmts removal
 
 
 diff --git a/modules/videoio/src/cap_ffmpeg_hw.hpp b/modules/videoio/src/cap_ffmpeg_hw.hpp
@@ -189,7 +165,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Arnesh Banerjee <linkrinku13@gmail.com>
 Date: Tue, 4 Aug 2026 19:49:11 +0530
-Subject: [PATCH 4/5] videoio(ffmpeg): use avcodec_get_supported_config for
+Subject: [PATCH 3/5] videoio(ffmpeg): use avcodec_get_supported_config for
  framerates on FFmpeg 9
 
 AVCodec::supported_framerates was deprecated in FFmpeg 7.1 and removed in
@@ -256,7 +232,7 @@ index 1111111..2222222 100644
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Alexander Smorkalov <alexander.smorkalov@opencv.ai>
 Date: Tue, 11 Aug 2026 13:01:55 +0300
-Subject: [PATCH 5/5] Code review fixes.
+Subject: [PATCH 4/5] Code review fixes.
 
 
 diff --git a/modules/videoio/src/cap_ffmpeg_hw.hpp b/modules/videoio/src/cap_ffmpeg_hw.hpp
@@ -362,3 +338,47 @@ index 1111111..2222222 100644
      }
  #else
      if(codec && codec->supported_framerates){
+
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Marco Borrini <borrinimarco74@gmail.com>
+Date: Thu, 24 Dec 2026 05:06:00 +0100
+Subject: [PATCH 5/5] videoio(dshow): avoid duplicate IID_IAMAnalogVideoDecoder with libstrmiids
+
+In mingw-w64 i686 libstrmiids.a, IID_IAMAnalogVideoDecoder resides in a
+non-COMDAT .rdata section, causing a multiple definition error against
+cap_dshow.cpp's DEFINE_GUID when linking statically with FFmpeg (which
+pulls in libstrmiids.a).
+
+strmif.h already declares IID_IAMAnalogVideoDecoder as EXTERN_C const IID.
+Skip defining it in cap_dshow.cpp on MinGW and link strmiids into the
+dshow external target.
+
+diff --git a/modules/videoio/cmake/detect_dshow.cmake b/modules/videoio/cmake/detect_dshow.cmake
+index 1111111..2222222 100644
+--- a/modules/videoio/cmake/detect_dshow.cmake
++++ b/modules/videoio/cmake/detect_dshow.cmake
+@@ -8,5 +8,9 @@ if(NOT HAVE_DSHOW)
+ endif()
+ 
+ if(HAVE_DSHOW)
+-  ocv_add_external_target(dshow "" "" "HAVE_DSHOW")
++  if(MINGW)
++    ocv_add_external_target(dshow "" "strmiids" "HAVE_DSHOW")
++  else()
++    ocv_add_external_target(dshow "" "" "HAVE_DSHOW")
++  endif()
+ endif()
+diff --git a/modules/videoio/src/cap_dshow.cpp b/modules/videoio/src/cap_dshow.cpp
+index 1111111..2222222 100644
+--- a/modules/videoio/src/cap_dshow.cpp
++++ b/modules/videoio/src/cap_dshow.cpp
+@@ -156,7 +156,9 @@ DEFINE_GUID(CLSID_SampleGrabber,0xc1f400a0,0x3f08,0x11d3,0x9f,0x0b,0x00,0x60,0x0
+ DEFINE_GUID(CLSID_SystemDeviceEnum,0x62be5d10,0x60eb,0x11d0,0xbd,0x3b,0x00,0xa0,0xc9,0x11,0xce,0x86);
+ DEFINE_GUID(CLSID_VideoInputDeviceCategory,0x860bb310,0x5d01,0x11d0,0xbd,0x3b,0x00,0xa0,0xc9,0x11,0xce,0x86);
+ DEFINE_GUID(FORMAT_VideoInfo,0x05589f80,0xc356,0x11ce,0xbf,0x01,0x00,0xaa,0x00,0x55,0x59,0x5a);
++#ifndef __MINGW32__
+ DEFINE_GUID(IID_IAMAnalogVideoDecoder,0xc6e13350,0x30ac,0x11d0,0xa1,0x8c,0x00,0xa0,0xc9,0x11,0x89,0x56);
++#endif
+ DEFINE_GUID(IID_IAMCameraControl,0xc6e13370,0x30ac,0x11d0,0xa1,0x8c,0x00,0xa0,0xc9,0x11,0x89,0x56);
+ DEFINE_GUID(IID_IAMCrossbar,0xc6e13380,0x30ac,0x11d0,0xa1,0x8c,0x00,0xa0,0xc9,0x11,0x89,0x56);
+ DEFINE_GUID(IID_IAMStreamConfig,0xc6e13340,0x30ac,0x11d0,0xa1,0x8c,0x00,0xa0,0xc9,0x11,0x89,0x56);

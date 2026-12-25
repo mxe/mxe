@@ -12,9 +12,10 @@ $(PKG)_URL      := https://download.gnome.org/sources/atkmm/$(call SHORT_PKG_VER
 $(PKG)_DEPS     := cc meson-wrapper atk glibmm
 
 define $(PKG)_UPDATE
-    $(WGET) -q -O- 'https://gitlab.gnome.org/GNOME/atkmm/tags' | \
-    $(SED) -n "s,.*<a [^>]\+>v\?\([0-9]\+\.[0-9.]\+\)<.*,\1,p" | \
-    head -1
+    git ls-remote --tags 'https://gitlab.gnome.org/GNOME/atkmm.git' | \
+    $(SED) -n 's,.*refs/tags/\(2\.28\.[0-9.]*\)$$,\1,p' | \
+    $(SORT) -V | \
+    tail -1
 endef
 
 define $(PKG)_BUILD
