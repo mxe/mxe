@@ -3,8 +3,8 @@
 PKG             := libraw
 $(PKG)_WEBSITE  := https://libraw.org
 $(PKG)_DESCR    := A library for reading RAW files obtained from digital photo cameras
-$(PKG)_VERSION  := 0.21.1
-$(PKG)_CHECKSUM := b63d7ffa43463f74afcc02f9083048c231349b41cc9255dec0840cf8a67b52e0
+$(PKG)_VERSION  := 0.22.3
+$(PKG)_CHECKSUM := 7edf96c5b70cff88980a02ab0fc8af125cb6a4a377985573c654439d9d02355c
 $(PKG)_GH_CONF  := LibRaw/LibRaw/tags
 $(PKG)_DEPS     := cc jasper jpeg lcms
 
