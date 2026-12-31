@@ -12,10 +12,10 @@ $(PKG)_URL      := https://download.gnome.org/sources/glibmm/$(call SHORT_PKG_VE
 $(PKG)_DEPS     := cc meson-wrapper glib libsigc++
 
 define $(PKG)_UPDATE
-    $(WGET) -q -O- 'https://gitlab.gnome.org/GNOME/glibmm/tags' | \
-    $(SED) -n "s,.*<a [^>]\+>v\?\([0-9]\+\.[0-9.]\+\)<.*,\1,p" | \
-    $(SORT) -Vr | \
-    head -1
+    git ls-remote --tags 'https://gitlab.gnome.org/GNOME/glibmm.git' | \
+    $(SED) -n 's,.*refs/tags/\(2\.66\.[0-9.]*\)$$,\1,p' | \
+    $(SORT) -V | \
+    tail -1
 endef
 
 define $(PKG)_BUILD

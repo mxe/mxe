@@ -11,8 +11,8 @@ $(PKG)_URL      := https://cairographics.org/releases/$($(PKG)_FILE)
 $(PKG)_DEPS     := cc meson-wrapper cairo libsigc++
 
 define $(PKG)_UPDATE
-    $(WGET) -q -O- 'https://cairographics.org/releases/?C=M;O=D' | \
-    $(SED) -n 's,.*"cairomm-\([0-9][^"]*\)\.tar.*,\1,p' | \
+    git ls-remote --tags 'https://gitlab.freedesktop.org/cairo/cairomm.git' | \
+    $(SED) -n 's,.*refs/tags/\(1\.14\.[0-9.]*\)$$,\1,p' | \
     $(SORT) -V | \
     tail -1
 endef

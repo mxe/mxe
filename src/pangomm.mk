@@ -12,9 +12,10 @@ $(PKG)_URL      := https://download.gnome.org/sources/pangomm/$(call SHORT_PKG_V
 $(PKG)_DEPS     := cc meson-wrapper cairomm glibmm pango
 
 define $(PKG)_UPDATE
-    $(WGET) -q -O- 'https://gitlab.gnome.org/GNOME/pangomm/tags' | \
-    $(SED) -n "s,.*<a [^>]\+>v\?\([0-9]\+\.[0-9.]\+\)<.*,\1,p" | \
-    head -1
+    git ls-remote --tags 'https://gitlab.gnome.org/GNOME/pangomm.git' | \
+    $(SED) -n 's,.*refs/tags/\(2\.46\.[0-9.]*\)$$,\1,p' | \
+    $(SORT) -V | \
+    tail -1
 endef
 
 define $(PKG)_BUILD

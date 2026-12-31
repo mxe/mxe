@@ -34,3 +34,8 @@ define $(PKG)_BUILD
     DESTDIR="/" \
         '$(MXE_NINJA)' -C '$(BUILD_DIR)' -j '$(JOBS)' install
 endef
+
+# Upstream hardcodes shared_library('gtk-4', ...) in gtk/meson.build, so on
+# static targets GLib/GObject/GIO/Cairo end up duplicated in both the exe and
+# libgtk-4-1.dll.
+$(PKG)_BUILD_STATIC =
