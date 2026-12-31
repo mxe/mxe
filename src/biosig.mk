@@ -4,8 +4,8 @@
 PKG             := biosig
 $(PKG)_WEBSITE  := http://biosig.sf.net/
 $(PKG)_DESCR    := biosig
-$(PKG)_VERSION  := 4.0.6
-$(PKG)_CHECKSUM := 4988d7804cc90c783335e5d70bdde3a5e2c9497f09e3b134a530b4ddcc7d337c
+$(PKG)_VERSION  := 4.0.7
+$(PKG)_CHECKSUM := 44ebe9f9b79e897a524b24bc58e1cf89032f68c65b2799eaa58e01de5a8f389c
 $(PKG)_SUBDIR   := biosig-$($(PKG)_VERSION)
 $(PKG)_FILE     := biosig-$($(PKG)_VERSION).src.tar.xz
 $(PKG)_URL      := https://downloads.sourceforge.net/project/biosig/BioSig%20for%20C_C%2B%2B/src/$($(PKG)_FILE)
