@@ -1,18 +1,13 @@
 diff --git a/src/libstfio/abf/axon/Common/wincpp.hpp b/src/libstfio/abf/axon/Common/wincpp.hpp
-index ddfe862c..b4106a28 100755
+index ddfe862c..d96e7097 100755
 --- a/src/libstfio/abf/axon/Common/wincpp.hpp
 +++ b/src/libstfio/abf/axon/Common/wincpp.hpp
-@@ -32,6 +32,7 @@
+@@ -27,7 +27,7 @@
+ #include <string.h>
+ #include <math.h>
+ 
+-#if !defined(_MSC_VER)
++#if !defined(_WIN32)
+ #ifndef _TRUNCATE
  #define _TRUNCATE ((size_t)-1)
  #endif
- 
-+#if !defined(__MINGW32__)
- static inline int strcpy_s(char *dest, size_t destsz, const char *src)
- {
-     if (!dest || destsz == 0)
-@@ -86,3 +87,5 @@ static inline int strcat_s(char *dest, size_t destsz, const char *src)
- 
- #endif
- 
-+#endif
-+
