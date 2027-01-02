@@ -1,0 +1,20 @@
+diff --git a/biosig4c++/Makefile.in b/biosig4c++/Makefile.in
+index cf0c88f2..e6710576 100644
+--- a/biosig4c++/Makefile.in
++++ b/biosig4c++/Makefile.in
+@@ -94,6 +94,7 @@ PathToSigViewerWIN64 = ../sigviewer4win64
+ CFLAGS       += -pipe -fPIC -fno-builtin-memcmp -O2 -Wno-unused-result
+ CFLAGS       += -Wno-deprecated
+ CFLAGS       += -fvisibility=hidden
++CFLAGS       += -std=gnu23
+ 
+ prefix        = @prefix@
+ exec_prefix  ?= @prefix@
+@@ -447,7 +456,6 @@ OBJECTS      += \
+ 		mdc_ecg_codes.o \
+ 		physicalunits.o \
+ 		sandbox.o \
+-		sopen_nicolet.o \
+ 		xgethostname.o
+ 
+ MinGWOBJECTS  = \
